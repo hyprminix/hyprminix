@@ -16,6 +16,8 @@
 # IMAGE=<path> overrides the BASE image.  NOPREPARE=1 reuses
 # build/desktop/minix-desktop.img (under build/amd64/ with ARCH=amd64).
 # amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
+# KARGS=<boot variables> boots with them (e.g. KARGS=no_apic=0), SMP=<n> with
+# n virtual CPUs.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/paths.sh"
@@ -67,7 +69,8 @@ rc=0
 boot() {	# <log suffix> <image> <harness args...>
 	l=$1 i=$2; shift 2
 	"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" --image "$i" --bootdir "$BOOTDIR" \
-		--payload "$WORK/payload" --net --timeout 900 --mem "$MEM" "$@" \
+		--payload "$WORK/payload" --net --timeout 900 --mem "$MEM" \
+		--kargs "${KARGS:-}" --smp "${SMP:-1}" "$@" \
 		--expect 'HARNESS:DONE:0' --log "$WORK/$l.log" > /dev/null || rc=1
 	cat "$WORK/$l.log" >> "$LOG"
 }
