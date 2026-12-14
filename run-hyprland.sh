@@ -1,26 +1,25 @@
 #!/bin/sh
-# run-hyprland.sh - boot MINIX with the ports tree installed, for trying
-# Hyprland by hand.
+# run-hyprland.sh - make the HyprMinix desktop image and boot it.
 #
-#  1. Prepare (automatic when stale): copy ../minix/minix_amd64.img (it has
-#     mpkg) to build/amd64/desktop/minix-desktop.img and install the
-#     desktop there from packages: `mpkg install $DESKTOP_PKGS` (default
-#     minix-desktop git curl vim) from a repository on the payload disk
-#     (their closure out of
-#     build/amd64/packages/All, with the signed index), then DHCP on em0
-#     (desktop/install.sh), using the headless harness with --persist.
-#     The minix-desktop package (desktop/ files; ports/minix-desktop.sh)
-#     is remade first when desktop/ is newer.  Redone whenever the base
-#     image or the package index is newer than the desktop image.
-#     ARCH=i386: minix_x86.img and build/desktop (no packages are made
-#     for i386 any more).
+#  1. Prepare (automatic when stale): copy the HyprMinix base image
+#     (build/amd64/hyprminix-base.img from build-os.sh: MINIX with the
+#     distribution's branding, and mpkg) to build/amd64/desktop/
+#     minix-desktop.img and install the desktop there from packages:
+#     `mpkg install $DESKTOP_PKGS` (default minix-desktop git curl vim)
+#     from a repository on the payload disk (their closure out of
+#     minix-ports' build/amd64/packages/All, with the signed index), then
+#     DHCP on em0 (desktop/install.sh), using the headless harness with
+#     --persist.  The minix-desktop package (packages/minix-desktop.sh,
+#     files from desktop/) is remade first, with minix-ports' tools, when
+#     desktop/ or packages/ is newer.  Redone whenever the base image or
+#     the package index is newer than the desktop image.
 #  2. Boot it: serial console (root login, no password) in this terminal,
 #     screen on VNC 127.0.0.1:5901 (a viewer is started if one is found).
 #     Hyprland starts at boot (rc.d/hyprland, as "desk"); SUPER+Return
-#     (or ALT+Return) in the VNC window opens foot.  In the guest:
+#     (or ALT+Return) in the VNC window opens kitty.  In the guest:
 #     `start-hyprland stop` / `start-hyprland` (again);
 #     `start-hyprland disable` (with PERSIST=1) keeps it off at boot.
-#     Leave with `poweroff`, or Ctrl-A x.
+#     Leave with `poweroff` (or the bar's Power button), or Ctrl-A x.
 #
 # Env: ARCH=i386|amd64  IMAGE=<base image>  VNC=<display, default 1>
 #      DESKTOP_PKGS=<packages of the desktop image, see 1.>
@@ -34,22 +33,23 @@
 set -eu
 
 HERE=$(cd "$(dirname "$0")" && pwd)
-REPO=$(cd "$HERE/../minix" && pwd)
+. "$HERE/paths.sh"
+REPO=$MINIX_DIR
 ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
-		BASE=${IMAGE:-$REPO/minix_x86.img}
+		BASE=${IMAGE:-$HERE/build/i386/hyprminix-base.img}
 		WORK=$HERE/build/desktop
-		BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
-		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.i386/destdir.i386/boot/minix/.temp
+		BOOTDIR=$OBJROOT/obj.docker.i386/destdir.i386/boot/minix/.temp
+		[ -d "$BOOTDIR" ] || BOOTDIR=$OBJROOT/obj.i386/destdir.i386/boot/minix/.temp
 		MEM=${MEM:-768}
 		QEMU=qemu-system-i386
 		;;
 	amd64)
-		BASE=${IMAGE:-$REPO/minix_amd64.img}
+		BASE=${IMAGE:-$HERE/build/amd64/hyprminix-base.img}
 		WORK=$HERE/build/amd64/desktop
-		BOOTDIR=$HERE/../obj.docker.amd64/destdir.amd64/boot/minix/.temp
-		[ -d "$BOOTDIR" ] || BOOTDIR=$HERE/../obj.amd64/destdir.amd64/boot/minix/.temp
+		BOOTDIR=$OBJROOT/obj.docker.amd64/destdir.amd64/boot/minix/.temp
+		[ -d "$BOOTDIR" ] || BOOTDIR=$OBJROOT/obj.amd64/destdir.amd64/boot/minix/.temp
 		MEM=${MEM:-1024}
 		QEMU=qemu-system-x86_64
 		;;
@@ -58,21 +58,20 @@ esac
 IMG=$WORK/minix-desktop.img
 VNC=${VNC:-1}
 
-PKGS=$HERE/build/$ARCH/packages/All
+PKGS=$PORTS_DIR/build/$ARCH/packages/All
 # What the desktop image comes with (more: mpkg install, in the guest).
 DESKTOP_PKGS=${DESKTOP_PKGS:-minix-desktop git curl vim}
 
 # The minix-desktop package is made from desktop/: remake it when older.
 desktop_package() {
 	p=$(ls "$PKGS"/minix-desktop-[0-9]*.tgz 2> /dev/null | tail -1)
-	[ -n "$p" ] && [ -z "$(find "$HERE/desktop" "$HERE/ports/minix-desktop.sh" \
-	    "$HERE/pkg/scripts" "$HERE/pkg/descr/minix-desktop" -newer "$p" \
+	[ -n "$p" ] && [ -z "$(find "$HERE/desktop" "$HERE/packages" -newer "$p" \
 	    ! -name install.sh | head -1)" ] &&
 	    return 0
 	echo "== making the minix-desktop package"
-	ARCH="$ARCH" "$HERE/build-port.sh" minix-desktop > "$WORK/minix-desktop.log" 2>&1 &&
-	    "$HERE/pkg/mkpkgs.py" minix-desktop > /dev/null &&
-	    "$HERE/pkg/signrepo.sh" "$PKGS" > /dev/null ||
+	ARCH="$ARCH" "$PORTS_DIR/build-port.sh" minix-desktop > "$WORK/minix-desktop.log" 2>&1 &&
+	    "$PORTS_DIR/pkg/mkpkgs.py" minix-desktop > /dev/null &&
+	    "$PORTS_DIR/pkg/signrepo.sh" "$PKGS" > /dev/null ||
 	    { echo "making minix-desktop failed, see $WORK/minix-desktop.log"; exit 1; }
 }
 
@@ -88,7 +87,7 @@ prepare() {
 	rm -rf "$WORK/payload" "$IMG.tmp"
 	mkdir -p "$WORK/payload/repo" "$WORK/payload/scripts"
 	# The desktop's packages (pkg/mkpkgs.py), installed with mpkg.
-	for f in $(python3 "$HERE/pkg/closure.py" "$PKGS/pkg_summary.gz" $DESKTOP_PKGS); do
+	for f in $(python3 "$PORTS_DIR/pkg/closure.py" "$PKGS/pkg_summary.gz" $DESKTOP_PKGS); do
 		cp "$PKGS/$f" "$WORK/payload/repo/"
 	done
 	cp "$PKGS/pkg_summary.gz" "$PKGS/pkg_summary.gz.sig" "$WORK/payload/repo/"

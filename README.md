@@ -1,0 +1,203 @@
+# HyprMinix
+
+**HyprMinix is MINIX 3 with a modern desktop:** the
+[Hyprland](https://hyprland.org) Wayland compositor, a terminal, a web
+browser and a package manager, on a microkernel that keeps drivers and
+servers as isolated, restartable processes.
+
+![The HyprMinix desktop](docs/hyprminix-desktop.png)
+
+This repository is the distribution: the desktop session, its branding,
+and how the downloadable image is built and tested. It builds on two
+others, pinned here as submodules:
+
+| Repository | What it is |
+|---|---|
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.0, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
+| hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
+
+> **Status:** a working desktop in QEMU on x86-64. Hyprland with
+> animations and blur (Mesa llvmpipe), foot and kitty terminals, Waybar,
+> WPE WebKit and NetSurf browsers, git, neovim, Python, Rust and Go
+> programs, all installable with `mpkg`. No real-hardware graphics, SMP
+> or audio yet.
+
+---
+
+## Quick start
+
+You need an x86-64 computer with [QEMU](https://www.qemu.org/download/)
+(`qemu-system-x86_64`), about 3 GB of free disk space and 2 GB of memory
+for the virtual machine. On Linux, KVM makes it fast; tested on Linux
+with KVM.
+
+**1. Download and unpack the image** (about 400 MB; 2.1 GB unpacked):
+
+```sh
+V=hyprminix-4.0.0-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.0/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.0/$V.xz.sha256
+sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
+xz -d $V.xz
+```
+
+**2. Boot it:**
+
+```sh
+qemu-system-x86_64 -machine pc -accel kvm -m 2048 -vga std \
+    -nic user,model=e1000 \
+    -drive file=hyprminix-4.0.0-amd64.img,format=raw
+```
+
+The desktop comes up by itself, about half a minute after the boot menu.
+Without KVM, use `-accel hvf` (macOS on Intel), `-accel whpx` (Windows)
+or `-accel tcg` (anywhere, including Apple Silicon: slow, several
+minutes to the desktop); these are untested. `-machine pc` (IDE disk)
+and `-vga std` (the display MINIX drives) are required.
+
+Click into the QEMU window to give it the mouse; **Ctrl+Alt+G** releases
+it. If your host takes the Super (Windows) key, use **Alt** instead.
+
+**3. Use it:**
+
+| Keys | Action |
+|---|---|
+| Super/Alt + Return | terminal (kitty) |
+| Super/Alt + Shift + Return | lighter terminal (foot) |
+| Super/Alt + W | web browser (cog, WPE WebKit); Ctrl+L address, Ctrl+W close |
+| Super/Alt + B | NetSurf browser |
+| Super/Alt + Q | close the window |
+| Super/Alt + F / V | fullscreen / floating |
+| Super/Alt + arrows | move focus |
+| Super/Alt + 1..4, + Shift + 1..4 | switch workspace, move window there |
+| Super/Alt + mouse drag | move (left) / resize (right) a window |
+| Super/Alt + Shift + E | leave Hyprland |
+
+The **Power** button at the right of the top bar powers off, restarts or
+ends the session (it asks first). In the terminal you are the user `desk`. `su` makes you root (no
+password). Install more software with `mpkg`, from signed packages on
+GitHub (the network comes up by DHCP at boot):
+
+```sh
+su                       # root
+mpkg search editor       # what is there
+mpkg install neovim kitty ripgrep python
+mpkg upgrade             # newer versions of what is installed
+mpkg help
+poweroff                 # shut down (or the Power button)
+```
+
+The image file is the system's disk: changes stay. Add `,snapshot=on` to
+the `-drive` option to discard them on exit instead. Root has no password:
+set one with `passwd` before exposing the virtual machine to a network
+(QEMU's default user networking does not accept incoming connections).
+`start-hyprland stop` (as root) ends the session and gives the text
+console back, `start-hyprland disable` keeps it from starting at boot.
+
+---
+
+## What you get
+
+- **Desktop:** Hyprland 0.22 on wlroots, with Waybar, swaybg, rounded
+  corners, shadows, blur and animations through Mesa 24's llvmpipe
+  (software OpenGL with an LLVM JIT). Weston 14 is also available.
+- **Applications:** foot and kitty terminals; WPE WebKit (cog) and
+  NetSurf web browsers, links; git, tig, lazygit, curl, vim, neovim,
+  ripgrep, fd, Python 3.
+- **Languages:** gcc 13 (C, C++20) cross toolchain; Rust (target
+  `x86_64-unknown-minix`, std); Go (`GOOS=minix`). Programs in all three
+  run on MINIX.
+- **Packages:** `mpkg`, a package manager written in Rust: pkgsrc-format
+  binary packages with dependencies, upgrades and removal, from a
+  repository on GitHub Releases whose index is signed (ed25519).
+- **The OS underneath:** a 64-bit (amd64) MINIX with kernel threads,
+  thread-local storage, shared memory mappings, a DRM-style display
+  driver, evdev input and Linux-style event interfaces (`epoll`,
+  `eventfd`, `timerfd`, `signalfd`): see
+  [hyprminix/minix](https://github.com/hyprminix/minix).
+
+To programs the system is still MINIX: `uname -s` prints `Minix`, and
+ports target `*-minix`. "HyprMinix" is the name of the distribution.
+
+---
+
+## Building it
+
+All host-side work runs in the minix repository's Docker container
+(`minix-dev`, Debian 12), so results do not depend on the host
+distribution. amd64 only.
+
+```sh
+git clone --recursive https://github.com/hyprminix/hyprminix.git
+cd hyprminix
+minix/docker/dev.sh image          # one-time: the dev container
+```
+
+1. **The ports and their packages**, in `minix-ports/` (hours: a cross
+   toolchain, then everything up to Hyprland, Mesa and WebKit): see its
+   [README](https://github.com/hyprminix/minix-ports#readme).
+   `build-port.sh` finds this repository's own recipes in `packages/`
+   (`minix-ports/../packages`), so `minix-desktop` is built and packaged
+   with the rest.
+2. **The base image:** `./build-os.sh` builds the OS (minix's
+   `build.sh`) and makes `build/amd64/hyprminix-base.img`: MINIX with
+   `mpkg` preinstalled and this distribution's branding
+   (`branding/brand.sh`, run by minix's image builder as its
+   `DISTRO_HOOK`). `./build-os.sh image` only remakes the image.
+3. **The desktop image:** `./run-hyprland.sh` installs the desktop into a
+   copy of the base image (`mpkg install minix-desktop git curl vim` from
+   the locally built, signed package repository) and boots it: screen on
+   VNC `127.0.0.1:5901`, serial console in the terminal.
+   `./run-hyprland.sh prepare` only makes it.
+4. **The downloadable image:** `./release-image.sh` makes
+   `build/amd64/release/hyprminix-<release>-amd64.img.xz` and its
+   `.sha256`; `--publish` uploads them to this repository's release
+   `v<release>` (it refuses unless all three repositories are committed
+   and pushed and the submodules pin what was built).
+
+Checkouts side by side (`minix/`, `minix-ports/` and `hyprminix/` in one
+directory) work as well: the scripts use `../minix` and `../minix-ports`
+when the submodules are not checked out (`paths.sh`).
+
+### Tests
+
+The gates boot the desktop image headless (minix's
+`releasetools/x86_qemu.py`) and check it from inside and from screen
+captures:
+
+```sh
+./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, web, Power, disable
+NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
+```
+
+Logs and screen captures are `tests/last-*`.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `desktop/` | the session: `start-hyprland`, the default Hyprland configuration, Waybar, wallpapers, the web start page, the Power menu, `/etc/rc.d/hyprland` |
+| `packages/` | recipes for minix-ports' `build-port.sh` (`minix-desktop.sh`), with `descr/` and `scripts/` (install scripts) |
+| `branding/brand.sh` | the name where users see it: boot menu, `/etc/os-release`, login banner, motd |
+| `build-os.sh` | the branded base image |
+| `run-hyprland.sh` | the desktop image; boot it |
+| `release-image.sh` | the downloadable image |
+| `test-*.sh`, `tests/` | gates |
+| `minix/`, `minix-ports/` | submodules |
+
+## Name
+
+To programs the system is MINIX: `uname -s` prints `Minix`, ports target
+`*-minix`, packages come from `packages-minix-<release>-<arch>`, and the
+kernel and boot loader say MINIX. "HyprMinix" is the name of the
+distribution: the boot menu, `/etc/os-release`, the login banner, the
+motd and the desktop.
+
+## License and credits
+
+This repository: BSD 2-Clause (see [`LICENSE`](LICENSE)). MINIX 3 is © Vrije Universiteit Amsterdam and contributors, under a
+BSD-style license. Ported software keeps its own license. HyprMinix
+builds on the work of the MINIX 3 team and the Stichting MINIX Research
+Foundation, and on Hyprland, wlroots, Mesa, WebKit and the other
+projects it packages.

@@ -1,0 +1,8 @@
+[submodule "minix"]
+	path = minix
+	url = https://github.com/hyprminix/minix.git
+	branch = master
+[submodule "minix-ports"]
+	path = minix-ports
+	url = https://github.com/hyprminix/minix-ports.git
+	branch = main

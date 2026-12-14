@@ -1,0 +1,5 @@
+# Made by the scripts: base, desktop and release images, logs.
+/build/
+# Gate outputs (logs, screen captures), rewritten on every run.
+/tests/last-*
+__pycache__/

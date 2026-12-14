@@ -3,6 +3,7 @@
 # Run after building the desktop ports. NOPREPARE=1 reuses the desktop image.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/paths.sh"
 ARCH=${ARCH:-amd64}
 case "$ARCH" in
     i386) BUILD=$HERE/build; MEM=${MEM:-256} ;;
@@ -27,7 +28,7 @@ with open(sys.argv[2], 'w') as f:
     json.dump(config, f)
 PY
 rm -f "$SHOT1" "$SHOT2"
-"$HERE/../minix/releasetools/x86_qemu.py" --arch "$ARCH" --image "$IMG" \
+"$MINIX_DIR/releasetools/x86_qemu.py" --arch "$ARCH" --image "$IMG" \
     --payload "$WORK/payload" --mem "$MEM" --timeout 300 \
     --input "shell1=screendump $SHOT1" --input "shell2=screendump $SHOT2" \
     --cmd 'sh /mnt/shell.sh' --expect DESKTOP-SHELL-OK --expect HARNESS:DONE:0 \

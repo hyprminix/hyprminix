@@ -18,13 +18,14 @@
 # amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
-REPO="$HERE/../minix"
+. "$HERE/paths.sh"
+REPO=$MINIX_DIR
 ARCH=${ARCH:-amd64}
 case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-desktop"
 		IMG="$HERE/build/desktop/minix-desktop.img"
-		BOOTDIR=$HERE/../obj.docker.i386/destdir.i386/boot/minix/.temp
+		BOOTDIR=$OBJROOT/obj.docker.i386/destdir.i386/boot/minix/.temp
 		LOG="$HERE/tests/last-desktop-gate.log"
 		SHOT="$HERE/tests/last-desktop.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot.ppm"
@@ -35,7 +36,7 @@ case "$ARCH" in
 	amd64)
 		WORK="$HERE/build/amd64/test-desktop"
 		IMG="$HERE/build/amd64/desktop/minix-desktop.img"
-		BOOTDIR=$HERE/../obj.docker.amd64/destdir.amd64/boot/minix/.temp
+		BOOTDIR=$OBJROOT/obj.docker.amd64/destdir.amd64/boot/minix/.temp
 		LOG="$HERE/tests/last-desktop-gate-amd64.log"
 		SHOT="$HERE/tests/last-desktop-amd64.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot-amd64.ppm"
