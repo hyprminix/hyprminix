@@ -17,7 +17,10 @@
 # build/desktop/minix-desktop.img (under build/amd64/ with ARCH=amd64).
 # amd64 (LP64) is the default; ARCH=i386 selects the 32-bit rootfs and guest.
 # KARGS=<boot variables> boots with them (e.g. KARGS=no_apic=0), SMP=<n> with
-# n virtual CPUs.
+# n virtual CPUs. BOOTDIR=<dir> selects alternate boot modules. SETUP=<cmd>
+# runs after login on every boot; PRESESSION=<cmd> runs only before the main
+# session checks (for example, to restart the desktop on replacement libraries).
+# EXTRA_PAYLOAD=<dir> copies additional files into the guest test disk.
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/paths.sh"
@@ -27,7 +30,7 @@ case "$ARCH" in
 	i386)
 		WORK="$HERE/build/test-desktop"
 		IMG="$HERE/build/desktop/minix-desktop.img"
-		BOOTDIR=$OBJROOT/obj.docker.i386/destdir.i386/boot/minix/.temp
+		BOOTDIR=${BOOTDIR:-$OBJROOT/obj.docker.i386/destdir.i386/boot/minix/.temp}
 		LOG="$HERE/tests/last-desktop-gate.log"
 		SHOT="$HERE/tests/last-desktop.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot.ppm"
@@ -38,7 +41,7 @@ case "$ARCH" in
 	amd64)
 		WORK="$HERE/build/amd64/test-desktop"
 		IMG="$HERE/build/amd64/desktop/minix-desktop.img"
-		BOOTDIR=$OBJROOT/obj.docker.amd64/destdir.amd64/boot/minix/.temp
+		BOOTDIR=${BOOTDIR:-$OBJROOT/obj.docker.amd64/destdir.amd64/boot/minix/.temp}
 		LOG="$HERE/tests/last-desktop-gate-amd64.log"
 		SHOT="$HERE/tests/last-desktop-amd64.ppm"
 		SHOT2="$HERE/tests/last-desktop-boot-amd64.ppm"
@@ -52,6 +55,7 @@ esac
 [ -n "${NOPREPARE:-}" ] && [ -f "$IMG" ] || ARCH="$ARCH" "$HERE/run-hyprland.sh" prepare
 rm -rf "$WORK"; mkdir -p "$WORK/payload/scripts"
 cp "$HERE/tests/desktop/"*.sh "$WORK/payload/scripts/"
+[ -z "${EXTRA_PAYLOAD:-}" ] || cp -a "$EXTRA_PAYLOAD/." "$WORK/payload/"
 rm -f "$SHOT" "$SHOT2" "$SHOTW" "$SHOTP" "$LOG"
 TYPE="sendkey t; sendkey o; sendkey u; sendkey c; sendkey h; sendkey spc"
 TYPE="$TYPE; sendkey slash; sendkey t; sendkey m; sendkey p; sendkey slash"
@@ -70,7 +74,8 @@ boot() {	# <log suffix> <image> <harness args...>
 	l=$1 i=$2; shift 2
 	"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" --image "$i" --bootdir "$BOOTDIR" \
 		--payload "$WORK/payload" --net --timeout 900 --mem "$MEM" \
-		--kargs "${KARGS:-}" --smp "${SMP:-1}" "$@" \
+		--kargs "${KARGS:-}" --smp "${SMP:-1}" \
+		--cmd "${SETUP:-true}" "$@" \
 		--expect 'HARNESS:DONE:0' --log "$WORK/$l.log" > /dev/null || rc=1
 	cat "$WORK/$l.log" >> "$LOG"
 }
@@ -83,6 +88,7 @@ boot session "$IMG" \
 	--input "openweb=sendkey meta_l-w" --input "typeweb=$WEB" \
 	--input "ctrll=sendkey ctrl-l" --input "back=sendkey ctrl-bracket_left" \
 	--input "closeweb=sendkey ctrl-w" --input "shotweb=screendump $SHOTW" \
+	--cmd "${PRESESSION:-true}" \
 	--cmd 'sh /mnt/scripts/desktop.sh session' --expect DESKTOP-SESSION-OK
 
 cp --sparse=always "$IMG" "$WORK/disabled.img"
