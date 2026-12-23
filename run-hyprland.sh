@@ -29,8 +29,9 @@
 #      NOVIEWER=1 (do not start a VNC viewer)
 #      NONET=1 (no NIC; default: e1000 on QEMU user-mode networking, the
 #      guest configures it by DHCP at boot - curl and git https work)
-#      KARGS=<boot variables> boots with them (e.g. KARGS=no_apic=0),
-#      SMP=<n> with n virtual CPUs, BOOTDIR=<dir> with other boot modules
+#      KARGS=<boot variables> boots with them (e.g. KARGS=no_apic=1),
+#      SMP=<n> with n virtual CPUs (default 4 on amd64, at most the host's;
+#      1 on i386), BOOTDIR=<dir> with other boot modules
 #      (all three as test-desktop.sh; they do not affect step 1)
 # Args: prepare (only step 1, forced).  Gate: test-desktop.sh.
 set -eu
@@ -138,14 +139,19 @@ cd "$RUNBOOTDIR"
 net="-netdev user,id=net0 -device e1000,netdev=net0"
 [ -n "${NONET:-}" ] && net=
 accel=tcg; [ -r /dev/kvm ] && [ -w /dev/kvm ] && accel=kvm
-# With the APIC, MINIX uses the 8253 for calibration only; without its lost
-# ticks re-injected, KVM on AMD can leave the APIC to the hardware.  Not
-# for the default boot: the 8253 is its clock.
+# With the APIC (the default on amd64), MINIX uses the 8253 for calibration
+# only; without its lost ticks re-injected, KVM on AMD can leave the APIC to
+# the hardware.  Not with no_apic=1: the 8253 is the clock then.
 pit=
-case " ${KARGS:-} " in
-*" no_apic=0 "*) [ $accel = kvm ] && pit="-global kvm-pit.lost_tick_policy=discard" ;;
+case "$ARCH $accel ${KARGS:-} " in
+*" no_apic=1 "*) ;;
+"amd64 kvm "*) pit="-global kvm-pit.lost_tick_policy=discard" ;;
 esac
-exec "$QEMU" -machine pc -accel $accel $pit -m "$MEM" -smp "${SMP:-1}" -vga std \
+if [ -z "${SMP:-}" ]; then
+	SMP=1
+	[ "$ARCH" = amd64 ] && SMP=$(nproc) && [ "$SMP" -gt 4 ] && SMP=4
+fi
+exec "$QEMU" -machine pc -accel $accel $pit -m "$MEM" -smp "$SMP" -vga std \
 	-display none -vnc 127.0.0.1:$VNC -no-reboot \
 	-serial mon:stdio \
 	-kernel kernel -initrd "$mods" \
