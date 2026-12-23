@@ -29,6 +29,9 @@
 #      NOVIEWER=1 (do not start a VNC viewer)
 #      NONET=1 (no NIC; default: e1000 on QEMU user-mode networking, the
 #      guest configures it by DHCP at boot - curl and git https work)
+#      KARGS=<boot variables> boots with them (e.g. KARGS=no_apic=0),
+#      SMP=<n> with n virtual CPUs, BOOTDIR=<dir> with other boot modules
+#      (all three as test-desktop.sh; they do not affect step 1)
 # Args: prepare (only step 1, forced).  Gate: test-desktop.sh.
 set -eu
 
@@ -36,6 +39,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/paths.sh"
 REPO=$MINIX_DIR
 ARCH=${ARCH:-amd64}
+RUNBOOTDIR=${BOOTDIR:-}
 case "$ARCH" in
 	i386)
 		BASE=${IMAGE:-$HERE/build/i386/hyprminix-base.img}
@@ -56,6 +60,7 @@ case "$ARCH" in
 	*) echo "run-hyprland: unsupported ARCH=$ARCH" >&2; exit 1 ;;
 esac
 IMG=$WORK/minix-desktop.img
+RUNBOOTDIR=${RUNBOOTDIR:-$BOOTDIR}
 VNC=${VNC:-1}
 
 PKGS=$PORTS_DIR/build/$ARCH/packages/All
@@ -128,15 +133,22 @@ cat <<EOF
    Quit: poweroff, or Ctrl-A x
 EOF
 snap=,snapshot=on; [ -n "${PERSIST:-}" ] && snap=
-mods=$(cd "$BOOTDIR" && ls mod* | sort | tr '\n' ',' | sed 's/,$//')
-cd "$BOOTDIR"
+mods=$(cd "$RUNBOOTDIR" && ls mod* | sort | tr '\n' ',' | sed 's/,$//')
+cd "$RUNBOOTDIR"
 net="-netdev user,id=net0 -device e1000,netdev=net0"
 [ -n "${NONET:-}" ] && net=
 accel=tcg; [ -r /dev/kvm ] && [ -w /dev/kvm ] && accel=kvm
-exec "$QEMU" -machine pc -accel $accel -m "$MEM" -vga std \
+# With the APIC, MINIX uses the 8253 for calibration only; without its lost
+# ticks re-injected, KVM on AMD can leave the APIC to the hardware.  Not
+# for the default boot: the 8253 is its clock.
+pit=
+case " ${KARGS:-} " in
+*" no_apic=0 "*) [ $accel = kvm ] && pit="-global kvm-pit.lost_tick_policy=discard" ;;
+esac
+exec "$QEMU" -machine pc -accel $accel $pit -m "$MEM" -smp "${SMP:-1}" -vga std \
 	-display none -vnc 127.0.0.1:$VNC -no-reboot \
 	-serial mon:stdio \
 	-kernel kernel -initrd "$mods" \
-	-append "rootdevname=c0d0p0 console=tty00" \
+	-append "rootdevname=c0d0p0 console=tty00${KARGS:+ $KARGS}" \
 	$net \
 	-drive "file=$IMG,format=raw,if=ide,index=0,media=disk$snap"
