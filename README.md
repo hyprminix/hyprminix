@@ -13,14 +13,14 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.1, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.2, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
 > **Status:** a working desktop in QEMU on x86-64. Hyprland with
 > animations and blur (Mesa llvmpipe), foot and kitty terminals, Waybar,
 > WPE WebKit and NetSurf browsers, git, neovim, Python, Rust and Go
-> programs, all installable with `mpkg`. No real-hardware graphics, SMP
+> programs, all installable with `mpkg`. No real-hardware graphics
 > or audio yet.
 
 ---
@@ -32,12 +32,12 @@ You need an x86-64 computer with [QEMU](https://www.qemu.org/download/)
 for the virtual machine. On Linux, KVM makes it fast; tested on Linux
 with KVM.
 
-**1. Download and unpack the image** (about 400 MB; 2.1 GB unpacked):
+**1. Download and unpack the image** (about 250 MB; 2.1 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.1-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.1/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.1/$V.xz.sha256
+V=hyprminix-4.0.2-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.2/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.2/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -48,7 +48,7 @@ xz -d $V.xz
 qemu-system-x86_64 -machine pc -accel kvm -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.1-amd64.img,format=raw
+    -drive file=hyprminix-4.0.2-amd64.img,format=raw
 ```
 
 The desktop comes up by itself, about half a minute after the boot menu.
