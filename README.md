@@ -13,7 +13,7 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.0, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.1, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
@@ -35,9 +35,9 @@ with KVM.
 **1. Download and unpack the image** (about 400 MB; 2.1 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.0-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.0/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.0/$V.xz.sha256
+V=hyprminix-4.0.1-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.1/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.1/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -45,9 +45,10 @@ xz -d $V.xz
 **2. Boot it:**
 
 ```sh
-qemu-system-x86_64 -machine pc -accel kvm -m 2048 -vga std \
+qemu-system-x86_64 -machine pc -accel kvm -smp 4 -m 2048 -vga std \
+    -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.0-amd64.img,format=raw
+    -drive file=hyprminix-4.0.1-amd64.img,format=raw
 ```
 
 The desktop comes up by itself, about half a minute after the boot menu.
@@ -55,6 +56,11 @@ Without KVM, use `-accel hvf` (macOS on Intel), `-accel whpx` (Windows)
 or `-accel tcg` (anywhere, including Apple Silicon: slow, several
 minutes to the desktop); these are untested. `-machine pc` (IDE disk)
 and `-vga std` (the display MINIX drives) are required.
+
+`-smp 4` gives the virtual machine four CPUs; MINIX uses up to eight. Do
+not give it more than your computer has. The `-global` line only matters
+for KVM on AMD processors, where it makes several CPUs work together
+faster; leave it out with another `-accel`.
 
 Click into the QEMU window to give it the mouse; **Ctrl+Alt+G** releases
 it. If your host takes the Super (Windows) key, use **Alt** instead.
