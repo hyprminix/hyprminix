@@ -5,8 +5,8 @@
 # asks what to do: power off, restart, end the session, or cancel.  The
 # question doubles as a confirmation, so a stray click does nothing.
 #
-# Power off and restart run as root through su: no password while root
-# has none (the image's default), else su asks for it in the window.
+# Power off and restart use shutdown(8), which members of group operator,
+# like the desktop user, may run without a password.
 # Ending the session leaves Hyprland (the text console comes back).
 if [ "${1:-}" != --in-window ]; then
 	unset LD_LIBRARY_PATH	# would beat the ports' RPATH
@@ -21,12 +21,10 @@ key() {	# one key press, no Return needed
 	stty "$old"
 	printf '%s' "$k"
 }
-as_root() {	# <command>: run it as root, or tell why not
-	printf '\033[?25h'	# cursor back, for su's password prompt
-	[ "$(id -u)" = 0 ] && exec "$1"
-	su root -c "$1" && exit 0
+down() {	# <shutdown option>
+	/sbin/shutdown "$1" now > /dev/null 2>&1 && sleep 30 && exit 0
 	echo
-	echo "  Not allowed (root's password, or not in group wheel)."
+	echo "  Not allowed (not in group operator?)."
 	sleep 4
 	exit 1
 }
@@ -44,8 +42,8 @@ cat <<'EOF'
      any other key   Cancel
 EOF
 case "$(key)" in
-p|P)	echo; echo "   Powering off ..."; as_root /sbin/poweroff ;;
-r|R)	echo; echo "   Restarting ..."; as_root /sbin/reboot ;;
+p|P)	echo; echo "   Powering off ..."; down -p ;;
+r|R)	echo; echo "   Restarting ..."; down -r ;;
 e|E)	exec /usr/pkg/bin/hyprctl dispatch exit > /dev/null ;;
 esac
 exit 0

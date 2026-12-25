@@ -35,6 +35,10 @@ sed 's|im=\\r\\n%s/%m (|im=\\r\\nHyprMinix/%m (|' etc/gettytab > etc/gettytab.ne
 grep -q 'HyprMinix/%m' etc/gettytab.new || { echo "brand.sh: gettytab banner not found" >&2; exit 1; }
 mv etc/gettytab.new etc/gettytab
 
+# Ask for a root password at the first boot (etc/rc.d/minixrootpw).
+[ -f etc/rc.d/minixrootpw ] || { echo "brand.sh: no etc/rc.d/minixrootpw" >&2; exit 1; }
+echo 'minixrootpw=YES' >> etc/rc.conf
+
 # Message of the day.
 {
 	echo "Welcome to HyprMinix $MAJOR, based on MINIX 3."

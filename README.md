@@ -13,7 +13,7 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.2, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.3, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
@@ -35,9 +35,9 @@ with KVM.
 **1. Download and unpack the image** (about 250 MB; 2.1 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.2-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.2/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.2/$V.xz.sha256
+V=hyprminix-4.0.3-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.3/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.3/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -48,10 +48,12 @@ xz -d $V.xz
 qemu-system-x86_64 -machine pc -accel kvm -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.2-amd64.img,format=raw
+    -drive file=hyprminix-4.0.3-amd64.img,format=raw
 ```
 
-The desktop comes up by itself, about half a minute after the boot menu.
+At the first start, the system asks for a password for `root`, the
+administrator. Then the desktop comes up by itself, about half a minute
+after the boot menu.
 Without KVM, use `-accel hvf` (macOS on Intel), `-accel whpx` (Windows)
 or `-accel tcg` (anywhere, including Apple Silicon: slow, several
 minutes to the desktop); these are untested. `-machine pc` (IDE disk)
@@ -81,9 +83,10 @@ it. If your host takes the Super (Windows) key, use **Alt** instead.
 | Super/Alt + Shift + E | leave Hyprland |
 
 The **Power** button at the right of the top bar powers off, restarts or
-ends the session (it asks first). In the terminal you are the user `desk`. `su` makes you root (no
-password). Install more software with `mpkg`, from signed packages on
-GitHub (the network comes up by DHCP at boot):
+ends the session (it asks first). In the terminal you are the user
+`desk`. `su` makes you root (it asks for the password you chose). Install
+more software with `mpkg`, from signed packages on GitHub (the network
+comes up by DHCP at boot):
 
 ```sh
 su                       # root
@@ -95,9 +98,11 @@ poweroff                 # shut down (or the Power button)
 ```
 
 The image file is the system's disk: changes stay. Add `,snapshot=on` to
-the `-drive` option to discard them on exit instead. Root has no password:
-set one with `passwd` before exposing the virtual machine to a network
-(QEMU's default user networking does not accept incoming connections).
+the `-drive` option to discard them on exit instead.
+
+Forgot the password? Choose *single user mode* in the boot menu, type
+`passwd root`, then `exit`. Anyone who can use the boot menu can do this.
+
 `start-hyprland stop` (as root) ends the session and gives the text
 console back, `start-hyprland disable` keeps it from starting at boot.
 

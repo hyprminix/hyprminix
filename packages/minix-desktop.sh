@@ -8,7 +8,7 @@
 # run-hyprland.sh builds the desktop image by installing this package.
 LOCAL=yes
 LOCAL_SRC=$RECIPE_DIR
-VERSION=1.5
+VERSION=1.6
 COMMENT="HyprMinix desktop: Hyprland session with Waybar, kitty and a web browser"
 HOMEPAGE=https://github.com/hyprminix/hyprminix
 LICENSE=2-clause-bsd
