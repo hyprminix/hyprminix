@@ -100,6 +100,7 @@ prepare() {
 	cp "$HERE/desktop/install.sh" "$WORK/payload/scripts/"
 	cp --sparse=always "$BASE" "$IMG.tmp"
 	"$REPO/releasetools/x86_qemu.py" --arch "$ARCH" --image "$IMG.tmp" --bootdir "$BOOTDIR" \
+		--kargs imageprep=1 \
 		--persist --payload "$WORK/payload" --timeout 900 --mem "$MEM" \
 		--cmd "sh /mnt/scripts/install.sh $DESKTOP_PKGS" \
 		--cmd 'df' \
@@ -155,6 +156,6 @@ exec "$QEMU" -machine pc -accel $accel $pit -m "$MEM" -smp "$SMP" -vga std \
 	-display none -vnc 127.0.0.1:$VNC -no-reboot \
 	-serial mon:stdio \
 	-kernel kernel -initrd "$mods" \
-	-append "rootdevname=c0d0p0 console=tty00${KARGS:+ $KARGS}" \
+	-append "rootdevname=c0d0p0 console=tty00 rootpw=skip${KARGS:+ $KARGS}" \
 	$net \
 	-drive "file=$IMG,format=raw,if=ide,index=0,media=disk$snap"

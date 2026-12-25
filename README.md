@@ -51,7 +51,9 @@ qemu-system-x86_64 -machine pc -accel kvm -smp 4 -m 2048 -vga std \
     -drive file=hyprminix-4.0.2-amd64.img,format=raw
 ```
 
-The desktop comes up by itself, about half a minute after the boot menu.
+At the first start, the system asks for a password for `root`, the
+administrator. Then the desktop comes up by itself, about half a minute
+after the boot menu.
 Without KVM, use `-accel hvf` (macOS on Intel), `-accel whpx` (Windows)
 or `-accel tcg` (anywhere, including Apple Silicon: slow, several
 minutes to the desktop); these are untested. `-machine pc` (IDE disk)
@@ -81,9 +83,10 @@ it. If your host takes the Super (Windows) key, use **Alt** instead.
 | Super/Alt + Shift + E | leave Hyprland |
 
 The **Power** button at the right of the top bar powers off, restarts or
-ends the session (it asks first). In the terminal you are the user `desk`. `su` makes you root (no
-password). Install more software with `mpkg`, from signed packages on
-GitHub (the network comes up by DHCP at boot):
+ends the session (it asks first). In the terminal you are the user
+`desk`. `su` makes you root (it asks for the password you chose). Install
+more software with `mpkg`, from signed packages on GitHub (the network
+comes up by DHCP at boot):
 
 ```sh
 su                       # root
@@ -95,9 +98,11 @@ poweroff                 # shut down (or the Power button)
 ```
 
 The image file is the system's disk: changes stay. Add `,snapshot=on` to
-the `-drive` option to discard them on exit instead. Root has no password:
-set one with `passwd` before exposing the virtual machine to a network
-(QEMU's default user networking does not accept incoming connections).
+the `-drive` option to discard them on exit instead.
+
+Forgot the password? Choose *single user mode* in the boot menu, type
+`passwd root`, then `exit`. Anyone who can use the boot menu can do this.
+
 `start-hyprland stop` (as root) ends the session and gives the text
 console back, `start-hyprland disable` keeps it from starting at boot.
 
