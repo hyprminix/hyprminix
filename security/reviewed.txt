@@ -10,19 +10,15 @@
 
 # --- Base system: old programs
 *                    base/binutils            later      binutils 2.23.2 of 2013: read only files you trust with objdump, nm, ld etc.; replace the whole program (and remove this line)
-CVE-2015-8212        base/bozohttpd           later      update bozohttpd; off by default, and the hole needs a CGI handler (-C)
 CVE-2011-0418        base/ftpd                unaffected our glob() has a limit for braces (GLOB_LIMIT_BRACE)
-CVE-2023-45198       base/ftpd                later      MLST and MLSD without argument answer before the login (ftpcmd.y); off by default
-CVE-2016-6354        base/flex                later      update flex, then rebuild what uses it
+CVE-2023-45198       base/ftpd                fixed      ftpcmd.y as in NetBSD: no answer to MLST and MLSD without argument before the login
+CVE-2016-6354        base/flex                fixed      flex.skl has the fix; scanners are made anew in every release build
 CVE-2020-15945       base/lua                 unaffected the code came with Lua 5.4
-CVE-2019-6706        base/lua                 later      update to Lua 5.3.6
-CVE-2021-43519       base/lua                 later      update to Lua 5.3.6
-CVE-2020-24370       base/lua                 later      update to Lua 5.3.6
-https://cve.mitre.org/cgi-bin/cvename.cgi?name=CAN-2005-3011 base/texinfo             later      texindex of texinfo 4.8; a tool for authors of manuals
-CVE-2006-4810        base/texinfo             later      texindex of texinfo 4.8; a tool for authors of manuals
-CVE-2005-3011        base/texinfo             later      texindex of texinfo 4.8; a tool for authors of manuals
+https://cve.mitre.org/cgi-bin/cvename.cgi?name=CAN-2005-3011 base/texinfo             unaffected this texindex (4.8) makes no temporary files and has no fixed buffers
+CVE-2006-4810        base/texinfo             unaffected this texindex (4.8) makes no temporary files and has no fixed buffers
+CVE-2005-3011        base/texinfo             unaffected this texindex (4.8) makes no temporary files and has no fixed buffers
 CVE-2026-11623       base/tmux                unaffected 1.9a has no images
-CVE-2026-42250       base/bzip2               later      take the upstream patch for bzip2recover
+CVE-2026-42250       base/bzip2               fixed      bzip2recover.c checks the number of blocks
 
 # --- Base system: libraries
 CVE-2026-137951      base/expat               unaffected built with XML_GE=1 and without XML_UNICODE
@@ -44,20 +40,20 @@ CVE-2026-120664      base/openssl             later      see ports/openssl
 CVE-2026-121481      base/openssl             later      see ports/openssl
 CVE-2026-95690       base/openssl             later      see ports/openssl
 CVE-2015-2305        base/nvi                 unaffected only on 32-bit systems
-TEMP-0496462-B3176F  base/nvi                 later      not clear what it is: Debian bug 496462
+TEMP-0496462-B3176F  base/nvi                 unaffected the installation script of the Debian package
 
 # --- Base system: code shared with the other BSDs
-CVE-2016-6559        base/bsd                 later      link_ntoa() in libc/net/linkaddr.c can write past its buffer of 64 bytes
-CVE-2026-58081       base/bsd                 later      iconv modules of libc/citrus: compare with the fixes of the other BSDs
-CVE-2026-58082       base/bsd                 later      iconv modules of libc/citrus: compare with the fixes of the other BSDs
-CVE-2019-5600        base/bsd                 later      iconv modules of libc/citrus: compare with the fixes of the other BSDs
-CVE-2014-5384        base/bsd                 later      iconv modules of libc/citrus: compare with the fixes of the other BSDs
+CVE-2016-6559        base/bsd                 fixed      linkaddr.c 1.23
+CVE-2026-58081       base/bsd                 fixed      iconv modules updated; minix/tests/test129
+CVE-2026-58082       base/bsd                 unaffected ISO-2022: MB_LEN_MAX is 32 here
+CVE-2019-5600        base/bsd                 fixed      iconv modules updated; minix/tests/test129
+CVE-2014-5384        base/bsd                 fixed      iconv modules updated; minix/tests/test129
 CVE-2014-3951        base/bsd                 fixed      citrus_hz.c 1.4 has the fix
-CVE-2017-1000378     base/bsd                 later      qsort() recurses into the left part, however large: take the newer version
-CVE-2017-1082        base/bsd                 later      qsort() recurses into the left part, however large: take the newer version
-CVE-2017-1000373     base/bsd                 later      qsort() recurses into the left part, however large: take the newer version
-CVE-2016-1888        base/bsd                 later      addarg() in telnetd/sys_term.c goes on when the first malloc() fails; off by default
-CVE-2026-2261        base/bsd                 later      blacklistd: compare with the fix of FreeBSD; off by default
+CVE-2017-1000378     base/bsd                 fixed      qsort() recurses into the smaller part; minix/tests/test129
+CVE-2017-1082        base/bsd                 fixed      qsort() recurses into the smaller part; minix/tests/test129
+CVE-2017-1000373     base/bsd                 fixed      qsort() recurses into the smaller part; minix/tests/test129
+CVE-2016-1888        base/bsd                 fixed      addarg() stops when malloc() fails
+CVE-2026-2261        base/bsd                 fixed      our blacklistd closes the descriptor; bl.c also closes those of bad messages
 CVE-2019-6111        base/bsd                 later      rcp trusts the names that the server sends, by design; do not use it with strangers
 CVE-2011-3336        base/bsd                 unaffected regcomp() limits its recursion (RECLIMIT)
 CVE-2015-1416        base/bsd                 unaffected patch runs rcs without a shell, and only passes a, c, d, i and s on to ed
@@ -104,67 +100,28 @@ CVE-2026-137069      ports/libxml2            later      no release with a fix y
 CVE-2026-137074      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
 CVE-2026-137082      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
 CVE-2026-137075      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
-CVE-2026-95832       ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-80431       ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-80432       ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-95835       ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-134823      ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-80430       ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-95834       ports/kitty              later      update to 0.51.0; pinned to 0.48.2 because of its build tools
-CVE-2026-89157       ports/pcre2              unaffected only on 32-bit systems
-CVE-2026-89158       ports/pcre2              unaffected only on 32-bit systems
-CVE-2025-58050       ports/pcre2              later      update to 10.49
-CVE-2026-86145       ports/pcre2              later      update to 10.49
-CVE-2026-89161       ports/pcre2              later      update to 10.49
-CVE-2026-103111      ports/pcre2              later      update to 10.49
-CVE-2026-89160       ports/pcre2              later      update to 10.49
-CVE-2026-89156       ports/pcre2              later      update to 10.49
 CVE-2023-4039        ports/gcc-runtime        unaffected only for AArch64
 CVE-2026-114690      ports/gcc-runtime        unaffected parallel mode, which nothing uses
-CVE-2026-102010      ports/gcc-runtime        later      libstdc++: update GCC to 13.5.0
-CVE-2026-114691      ports/gcc-runtime        later      libstdc++: update GCC to 13.5.0
-CVE-2026-115455      ports/gcc-runtime        later      libstdc++: update GCC to 13.5.0
-CVE-2026-115456      ports/gcc-runtime        later      libstdc++: update GCC to 13.5.0
-CVE-2026-125709      ports/gcc-runtime        later      libstdc++: update GCC to 13.5.0
-CVE-2026-95619       ports/gcc-runtime        later      libstdc++: update GCC to 13.5.0
-CVE-2026-160591      ports/vim                later      update to 9.2.1611 or later
-CVE-2026-160589      ports/vim                later      update to 9.2.1611 or later
-CVE-2026-160590      ports/vim                later      update to 9.2.1611 or later
-CVE-2026-160592      ports/vim                later      update to 9.2.1611 or later
-CVE-2026-160593      ports/vim                later      update to 9.2.1611 or later
-CVE-2026-160641      ports/vim                later      update to 9.2.1611 or later
-CVE-2026-5201        ports/gdk-pixbuf         later      update to 2.44.8 or later
-CVE-2025-7345        ports/gdk-pixbuf         later      update to 2.44.8 or later
-CVE-2026-18090       ports/gdk-pixbuf         later      update to 2.44.8 or later
-CVE-2026-81893       ports/gdk-pixbuf         later      update to 2.44.8 or later
-CVE-2025-6199        ports/gdk-pixbuf         later      update to 2.44.8 or later
-CVE-2026-113679      ports/harfbuzz           unaffected built without WebAssembly
-CVE-2026-113680      ports/harfbuzz           unaffected built without WebAssembly
-CVE-2024-56732       ports/harfbuzz           unaffected built without harfbuzz-cairo
-CVE-2026-22693       ports/harfbuzz           later      update to 12.3.0 or later
+CVE-2026-102010      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-114691      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-115455      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-115456      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-125709      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-95619       ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-18090       ports/gdk-pixbuf         unaffected built without the loader for .icns files
 CVE-2026-147483      ports/python             later      update to 3.14.12 when it is there
 CVE-2025-15367       ports/python             later      update to 3.14.12 when it is there
 CVE-2026-19552       ports/python             later      update to 3.14.12 when it is there
 CVE-2024-51317       ports/netsurf            later      no newer release than 3.11
 CVE-2025-29699       ports/netsurf            later      no newer release than 3.11
 CVE-2025-45663       ports/netsurf            later      no newer release than 3.11
-CVE-2026-23865       ports/freetype           later      update to 2.15.0 or later
-CVE-2026-50811       ports/freetype           later      update to 2.15.0 or later
-CVE-2026-95512       ports/freetype           later      update to 2.15.0 or later
-CVE-2025-13151       ports/libtasn1           later      update to 4.21.0 or later
-CVE-2024-12133       ports/libtasn1           later      update to 4.21.0 or later
-CVE-2026-58055       ports/nghttp2            unaffected in the program nghttpx, not in the library
-CVE-2026-27135       ports/nghttp2            later      update to 1.70.0 or later
+CVE-2025-13151       ports/libtasn1           fixed      4.21.0 has the fix (its NEWS); we also have the patch of Debian
 CVE-2026-129782      ports/hyprland           unaffected the code came with 0.56
 CVE-2024-33904       ports/hyprland           unaffected 0.22 has no HookSystem.cpp
-CVE-2025-5222        ports/icu                later      update to 78.3 or later
-CVE-2026-137326      ports/icu                later      update to 78.3 or later
-CVE-2026-41989       ports/libgcrypt          later      update to 1.12.5 or later
-CVE-2024-2236        ports/libgcrypt          later      update to 1.12.5 or later
-CVE-2026-147322      ports/pango              later      update to 1.58.3 or later
-CVE-2026-147323      ports/pango              later      update to 1.58.3 or later
-CVE-2021-43519       ports/lua                later      Lua 5.1 gets no releases any more; take the patches of Debian
-CVE-2014-5461        ports/lua                later      Lua 5.1 gets no releases any more; take the patches of Debian
+CVE-2026-137326      ports/icu                fixed      icu-78.3-minix.patch has the patch of Debian
+CVE-2024-2236        ports/libgcrypt          unaffected only WPE WebKit uses libgcrypt, not for RSA with PKCS#1 v1.5 padding
+CVE-2021-43519       ports/lua                unaffected 5.1 passes the depth of C calls on to a coroutine (lua_setlevel)
+CVE-2014-5461        ports/lua                fixed      lua-5.1.5-minix.patch has the patch of Debian
 CVE-2026-40393       ports/mesa               unaffected WebGPU is not built
 CVE-2026-50292       ports/libinput           unaffected a helper program for udev, which MINIX does not have
 CVE-2026-112271      ports/libdisplay-info    later      no release with a fix yet
@@ -172,11 +129,8 @@ CVE-2023-37769       ports/pixman             unaffected in a test program, not 
 CVE-2024-32928       ports/curl               unaffected in Google's Nest devices, not in curl
 CVE-2026-113626      ports/glib               later      no release with a fix yet (2.90.3)
 CVE-2026-75466       ports/libjpeg-turbo      unaffected the PNG reader of cjpeg came later (Debian: never had it)
-CVE-2026-8924        ports/libpsl             later      update to 0.23.0
-TEMP-1153844-83400A  ports/dbus               later      not clear what it is: Debian bug 1153844
+TEMP-1153844-83400A  ports/dbus               unaffected in dbus-daemon, we only ship the library
 CVE-2026-121604      ports/wlroots            unaffected built without Xwayland
-CVE-2025-6140        ports/spdlog             later      update to 1.15.2 or later
-CVE-2025-50422       ports/cairo              later      update to 1.18.6 or later
 CVE-2026-2436        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
 CVE-2026-4271        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
 CVE-2026-2443        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
@@ -195,6 +149,3 @@ CVE-2025-9901        ports/libsoup3           later      no release with a fix y
 
 # --- Rust crates and Go modules
 RUSTSEC-2026-0620    rust/curve25519-dalek    later      mpkg: update to 5.1.0; only with AVX-512
-RUSTSEC-2026-0649    rust/serde_json          later      ripgrep: update to 1.0.157; only its --json output uses it
-RUSTSEC-2026-0650    rust/serde_json          later      ripgrep: update to 1.0.157; only its --json output uses it
-RUSTSEC-2026-0659    rust/serde_json          later      ripgrep: update to 1.0.157; only its --json output uses it
