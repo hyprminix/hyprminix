@@ -45,7 +45,8 @@ xz -d $V.xz
 **2. Boot it:**
 
 ```sh
-qemu-system-x86_64 -machine pc -accel kvm -smp 4 -m 2048 -vga std \
+qemu-system-x86_64 -machine pc -accel kvm -cpu max \
+    -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
     -drive file=hyprminix-4.0.8-amd64.img,format=raw
@@ -58,6 +59,10 @@ Without KVM, use `-accel hvf` (macOS on Intel), `-accel whpx` (Windows)
 or `-accel tcg` (anywhere, including Apple Silicon: slow, several
 minutes to the desktop); these are untested. `-machine pc` (IDE disk)
 and `-vga std` (the display MINIX drives) are required.
+
+`-cpu max` gives the virtual machine all the features of your processor.
+MINIX uses some of them to protect its kernel, and QEMU leaves those out
+by default.
 
 `-smp 4` gives the virtual machine four CPUs; MINIX uses up to eight. Do
 not give it more than your computer has. The `-global` line only matters
