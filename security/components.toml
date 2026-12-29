@@ -1,0 +1,429 @@
+# What check.py looks for.  Fields of an entry:
+#   file, regex   base: where the version is; what the groups of the regular
+#                 expression match, for the first `matches` matches (1),
+#                 is joined by dots
+#   version       the version, where it cannot be read
+#   dirs          base: directories (of [scan]) that the entry covers
+#   nvd           vendor:product names in NVD
+#   cna           product names (lower case) in reports that NVD did not
+#                 analyse; without it the product names of nvd
+#   debian        source packages in Debian (old and new names)
+#   pkgsrc        package names in pkgsrc
+#   lock          ports: files with the Rust crates or Go modules linked in
+#   gostd         ports: contains Go's standard library
+#   since, words  look at every hole since that year whose description has
+#                 one of the words, whatever the version
+#   news          ports: release notes; a hole that they name is fixed
+#   none          not looked up, and why
+# Names were found by looking at all product names in the lists; a program
+# that no list knew in 2026 still has the names it would get.
+
+[scan]
+dirs = ["external/bsd", "external/gpl2", "external/gpl3",
+        "external/historical", "external/lgpl2", "external/lgpl3",
+        "external/mit", "external/mpl", "external/public-domain",
+        "crypto/external/apache2", "crypto/external/bsd",
+        "crypto/external/mpl", "sys/external/bsd", "gnu/dist", "dist"]
+
+# --- base system ---------------------------------------------------------
+
+[base.openssl]
+dirs = ["crypto/external/apache2/openssl"]
+file = "crypto/external/apache2/openssl/dist/VERSION.dat"
+regex = '^(?:MAJOR|MINOR|PATCH)=(\d+)'
+matches = 3
+nvd = ["openssl:openssl"]
+debian = "openssl"
+pkgsrc = ["openssl"]
+
+[base.bind-tools]
+dirs = ["external/mpl/bind"]
+file = "external/mpl/bind/include/config.h"
+regex = 'PACKAGE_VERSION "([\d.]+)'
+nvd = ["isc:bind"]
+cna = ["bind", "bind 9", "bind_9"]
+debian = "bind9"
+pkgsrc = ["bind"]
+
+[base.dhcpcd]
+dirs = ["external/bsd/dhcpcd"]
+file = "external/bsd/dhcpcd/dist/src/defs.h"
+regex = 'define VERSION\s+"([\d.]+)'
+nvd = ["dhcpcd_project:dhcpcd", "roy_marples:dhcpcd", "phystech:dhcpcd"]
+debian = "dhcpcd"
+pkgsrc = ["dhcpcd"]
+
+[base.lwip]
+file = "minix/lib/liblwip/dist/src/include/lwip/init.h"
+regex = 'define LWIP_VERSION_(?:MAJOR|MINOR|REVISION)\s+(\d+)'
+matches = 3
+nvd = ["lwip_project:lwip", "lwip:lwip"]
+debian = "lwip"
+pkgsrc = ["lwip"]
+
+[base.libarchive]
+dirs = ["external/bsd/libarchive"]
+file = "external/bsd/libarchive/dist/libarchive/archive.h"
+regex = 'ARCHIVE_VERSION_ONLY_STRING "([\d.]+)'
+nvd = ["libarchive:libarchive", "freebsd:libarchive"]
+debian = "libarchive"
+pkgsrc = ["libarchive", "bsdtar"]
+
+[base.expat]
+dirs = ["external/mit/expat"]
+file = "external/mit/expat/dist/lib/expat.h"
+regex = 'define XML_(?:MAJOR|MINOR|MICRO)_VERSION (\d+)'
+matches = 3
+nvd = ["libexpat_project:libexpat"]
+cna = ["libexpat", "expat"]
+debian = "expat"
+pkgsrc = ["expat"]
+
+[base.zlib]
+file = "common/dist/zlib/zlib.h"
+regex = 'define ZLIB_VERSION "([\d.]+)'
+nvd = ["zlib:zlib", "gnu:zlib"]
+debian = "zlib"
+pkgsrc = ["zlib"]
+
+[base.bzip2]
+dirs = ["external/bsd/bzip2"]
+file = "external/bsd/bzip2/dist/bzlib_private.h"
+regex = 'BZ_VERSION\s+"([\d.]+)'
+nvd = ["bzip:bzip2", "bzip2_project:bzip2"]
+debian = "bzip2"
+pkgsrc = ["bzip2"]
+
+[base.xz]
+dirs = ["external/public-domain/xz"]
+file = "external/public-domain/xz/dist/src/liblzma/api/lzma/version.h"
+regex = 'define LZMA_VERSION_(?:MAJOR|MINOR|PATCH) (\d+)'
+matches = 3
+nvd = ["tukaani:xz"]
+debian = "xz-utils"
+pkgsrc = ["xz"]
+
+[base.sqlite]
+dirs = ["external/public-domain/sqlite"]
+file = "external/public-domain/sqlite/dist/sqlite3.h"
+regex = 'define SQLITE_VERSION\s+"([\d.]+)'
+nvd = ["sqlite:sqlite", "ghost:sqlite3"]
+cna = ["sqlite", "sqlite3"]
+debian = "sqlite3"
+pkgsrc = ["sqlite3"]
+
+[base.tcpdump]
+dirs = ["external/bsd/tcpdump"]
+file = "external/bsd/tcpdump/dist/VERSION"
+regex = '^([\d.]+)'
+nvd = ["tcpdump:tcpdump", "lbl:tcpdump"]
+debian = "tcpdump"
+pkgsrc = ["tcpdump"]
+
+[base.libpcap]
+dirs = ["external/bsd/libpcap"]
+file = "external/bsd/libpcap/dist/VERSION"
+regex = '^([\d.]+)'
+nvd = ["tcpdump:libpcap"]
+debian = "libpcap"
+pkgsrc = ["libpcap"]
+
+[base.libevent]
+dirs = ["external/bsd/libevent"]
+file = "external/bsd/libevent/dist/configure.ac"
+regex = 'AC_INIT\(libevent,([\d.]+)'
+nvd = ["libevent_project:libevent", "niels_provos:libevent"]
+debian = "libevent"
+pkgsrc = ["libevent"]
+
+[base.file]
+dirs = ["external/bsd/file"]
+file = "external/bsd/file/dist/configure.ac"
+regex = 'AC_INIT\(\[file\],\[([\d.]+)'
+nvd = ["file_project:file", "christos_zoulas:file", "file:file"]
+debian = "file"
+pkgsrc = ["file"]
+
+[base.less]
+dirs = ["external/bsd/less"]
+file = "external/bsd/less/dist/version.c"
+regex = 'version\[\] = "(\d+)'
+nvd = ["gnu:less", "greenwoodsoftware:less"]
+debian = "less"
+pkgsrc = ["less"]
+
+[base.tmux]
+dirs = ["external/bsd/tmux"]
+file = "external/bsd/tmux/usr.bin/tmux/Makefile"
+regex = 'DVERSION=\\"([\w.]+)'
+nvd = ["tmux_project:tmux", "nicholas_marriott:tmux"]
+debian = "tmux"
+pkgsrc = ["tmux"]
+
+[base.lua]
+dirs = ["external/mit/lua"]
+file = "external/mit/lua/dist/src/lua.h"
+regex = 'define LUA_VERSION_(?:MAJOR|MINOR|RELEASE)\s+"(\d+)'
+matches = 3
+nvd = ["lua:lua"]
+debian = "lua5.3"
+pkgsrc = ["lua53"]
+
+[base.flex]
+dirs = ["external/bsd/flex"]
+file = "external/bsd/flex/dist/configure.ac"
+regex = 'generator\], \[([\d.]+)'
+nvd = ["westes:flex", "will_estes:flex"]
+debian = "flex"
+pkgsrc = ["flex"]
+
+[base.byacc]
+dirs = ["external/bsd/byacc"]
+file = "external/bsd/byacc/dist/VERSION"
+regex = '^(\d+)'
+nvd = ["invisible-island:byacc", "openeuler:byacc"]
+debian = "byacc"
+pkgsrc = ["byacc"]
+
+[base.mandoc]
+dirs = ["external/bsd/mdocml"]
+file = "external/bsd/mdocml/dist/Makefile"
+regex = '^VERSION\s*= ([\d.]+)'
+nvd = ["mandoc:mandoc"]
+pkgsrc = ["mandoc", "mdocml"]
+
+[base.nvi]
+dirs = ["external/bsd/nvi"]
+file = "external/bsd/nvi/dist/dist/configure.ac"
+regex = 'AC_INIT\(\[vi\], \[([\d.]+)'
+nvd = ["nvi:nvi", "berkeley:nvi"]
+debian = "nvi"
+pkgsrc = ["nvi"]
+
+[base.awk]
+dirs = ["external/historical/nawk"]
+file = "external/historical/nawk/dist/main.c"
+regex = 'version (\d+)'
+nvd = ["onetrueawk:awk"]
+pkgsrc = ["nawk"]
+
+[base.clang]
+dirs = ["external/bsd/llvm"]
+file = "external/bsd/llvm/config/llvm/Config/llvm-config.h.in"
+regex = 'LLVM_VERSION_STRING "([\d.]+)'
+nvd = ["llvm:llvm", "llvm:clang"]
+pkgsrc = ["clang", "llvm"]
+
+[base."libc++"]
+dirs = ["external/bsd/libc++"]
+version = "3.8"
+nvd = ["llvm:libc\\+\\+"]
+pkgsrc = ["libcxx"]
+
+[base.binutils]
+dirs = ["external/gpl3/binutils"]
+file = "external/gpl3/binutils/fetch.sh"
+regex = 'binutils-([\d.]+\d)'
+nvd = ["gnu:binutils"]
+debian = "binutils"
+pkgsrc = ["binutils"]
+
+[base.texinfo]
+dirs = ["gnu/dist/texinfo"]
+version = "4.8"
+nvd = ["gnu:texinfo"]
+debian = "texinfo"
+pkgsrc = ["gtexinfo"]
+
+[base.gzip]
+file = "usr.bin/gzip/gzip.c"
+regex = 'NetBSD gzip (\d+)'
+since = 2004
+words = '\b(NetBSD|FreeBSD|OpenBSD)\b.*\bgzip\b|\bgzip\b.*\b(NetBSD|FreeBSD|OpenBSD)\b'
+nvd = ["gzip:gzip", "gnu:gzip", "freebsd:freebsd", "netbsd:netbsd", "openbsd:openbsd"]
+
+[base.bozohttpd]
+file = "libexec/httpd/bozohttpd.c"
+regex = 'bozohttpd/(\d+)'
+nvd = ["eterna:bozohttpd"]
+pkgsrc = ["bozohttpd"]
+
+[base.ftp]
+file = "usr.bin/ftp/version.h"
+regex = 'FTP_VERSION\s+"(\d+)'
+nvd = ["luke_mewburn:tnftp", "tnftp:tnftp"]
+debian = "tnftp"
+pkgsrc = ["tnftp"]
+
+[base.ftpd]
+file = "libexec/ftpd/version.h"
+regex = 'NetBSD-ftpd (\d+)'
+nvd = ["netbsd:tnftpd", "luke_mewburn:tnftpd", "netbsd:ftpd"]
+pkgsrc = ["tnftpd"]
+
+[base.netpgpverify]
+dirs = ["crypto/external/bsd/netpgp"]
+version = "20101103"
+nvd = ["netpgp:netpgp"]
+pkgsrc = ["netpgp", "netpgpverify"]
+
+[base.openresolv]
+dirs = ["external/bsd/openresolv"]
+version = "3.7"
+nvd = ["roy_marples:openresolv", "openresolv_project:openresolv"]
+pkgsrc = ["openresolv"]
+
+[base.tz]
+dirs = ["external/public-domain/tz"]
+none = "time zone data and zic; handled as an ordinary update"
+
+[base.pkg_install]
+dirs = ["external/bsd/pkg_install", "external/bsd/fetch"]
+file = "external/bsd/pkg_install/dist/lib/version.h"
+regex = 'PKGTOOLS_VERSION (\d+)'
+nvd = ["freebsd:libfetch", "netbsd:pkg_install"]
+pkgsrc = ["pkg_install", "libfetch"]
+
+[base.libsaslc]
+dirs = ["crypto/external/bsd/libsaslc"]
+version = "0"
+nvd = ["netbsd:libsaslc"]
+pkgsrc = ["libsaslc"]
+
+[base.top]
+dirs = ["external/bsd/top"]
+version = "3.8"
+nvd = ["william_lefebvre:top", "unixtop:top"]
+pkgsrc = ["top"]
+
+# NetBSD's and MINIX's own programs and libraries have no version that the
+# lists know, and share code with the other BSDs: look at everything that
+# names something we have.
+[base.bsd]
+version = "8.0"
+since = 2012
+nvd = ["netbsd:netbsd", "freebsd:freebsd", "openbsd:openbsd"]
+cna = ["netbsd", "freebsd", "openbsd"]
+words = '\b(telnetd?|ftpd?|libc|libutil|fingerd?|inetd|syslogd?|rtadvd|ping6?|traceroute6?|rshd?|rlogind?|rcp|regcomp|regex|glob|realpath|fts|strfmon|strptime|resolvconf|res_\w+|getaddrinfo|gethostby\w+|libresolv|patch|pax|cpio|m4|bdes|crontab|cron|chpass|chfn|chsh|pwd_mkdb|ld\.elf_so|ld\.so|rtld|dynamic linker|ksh|csh|useradd|usermod|makefs|fsck\w*|newfs\w*|netstat|ifconfig|calendar|uudecode|ctags|libedit|editline|curses|terminfo|strunvis|blacklistd|blocklistd|msgfmt|iconv|citrus|arc4random|libfetch|calloc|jemalloc|qsort|vfprintf|linkaddr|link_ntoa|posix_spawn\w*)\b|\b(at|make|sh|ed|env|mount|umount|route|arp|ndp|su|login|passwd|mail|lp|lpr|lpd|locate|sort|tar|sed|grep|vis|unvis|fetch|crypt|setlogin|random|user|xdr|rpc)\(\d\)'
+
+[base.minix]
+version = "4.0"
+since = 2002
+words = '\bMINIX\b'
+nvd = ["minix:minix", "minix3:minix", "andrew_tanenbaum:minix", "minix_project:minix"]
+
+[base.libedit-curses-etc]
+none = "NetBSD's own libraries: see bsd"
+
+[base.ca-certificates]
+dirs = ["crypto/external/mpl/ca-certificates"]
+none = "data; updated together with the port"
+
+[base.not-in-the-system]
+dirs = ["crypto/external/bsd/heimdal", "dist/pf", "external/gpl3/gcc",
+        "external/gpl2/gmake", "external/lgpl3/gmp", "external/lgpl3/mpc",
+        "external/lgpl3/mpfr", "external/mit/xorg", "external/mit/ctwm",
+        "external/mit/libuv", "external/lgpl2/userspace-rcu"]
+none = "in the source tree, but not built for amd64, or only used on the build computer"
+
+[base.test-and-build-tools]
+dirs = ["external/bsd/atf", "external/bsd/lutok",
+        "external/bsd/kyua-atf-compat", "external/bsd/kyua-cli",
+        "external/bsd/kyua-testers", "external/bsd/elftoolchain",
+        "external/bsd/blacklist", "sys/external/bsd/compiler_rt"]
+none = "test programs and small libraries that no list knows; blacklist: see bsd"
+
+# --- packages -----------------------------------------------------------------
+
+[ports]
+atk = {nvd = ["gnome:atk"], pkgsrc = ["atk"]}
+ca-certificates = {none = "data"}
+cairo = {nvd = ["cairographics:cairo", "redhat:cairo"], debian = "cairo", pkgsrc = ["cairo"]}
+cairomm = {nvd = ["cairographics:cairomm"], pkgsrc = ["cairomm"]}
+cog = {nvd = ["igalia:cog"], cna = ["igalia cog", "wpe cog"], pkgsrc = ["cog"]}
+curl = {nvd = ["haxx:curl", "haxx:libcurl", "curl:curl", "curl:libcurl", "libcurl:libcurl", "daniel_stenberg:curl", "curl_project:curl"], debian = "curl", pkgsrc = ["curl"]}
+dbus = {nvd = ["freedesktop:dbus", "d-bus_project:d-bus", "d-bus:d-bus"], debian = "dbus", pkgsrc = ["dbus"]}
+dejavu-fonts = {none = "data"}
+fcft = {nvd = ["dnkl:fcft"], pkgsrc = ["fcft"]}
+fd = {nvd = ["sharkdp:fd"], pkgsrc = ["fd-find"], lock = ["src/fd-find-{version}/Cargo.lock"]}
+fmt = {nvd = ["fmt:fmt"], debian = "fmtlib", pkgsrc = ["fmtlib"]}
+fontconfig = {nvd = ["fontconfig_project:fontconfig"], debian = "fontconfig", pkgsrc = ["fontconfig"]}
+foot = {nvd = ["dnkl:foot"], debian = "foot", pkgsrc = ["foot"]}
+freetype = {nvd = ["freetype:freetype"], debian = "freetype", pkgsrc = ["freetype2"]}
+fribidi = {nvd = ["gnu:fribidi"], debian = "fribidi", pkgsrc = ["fribidi"]}
+gcc-runtime = {nvd = ["gnu:gcc", "gnu:libstdc\\+\\+", "gnu:libgcc"], debian = "gcc-13", pkgsrc = ["gcc13", "gcc13-libs"]}
+gdk-pixbuf = {nvd = ["gnome:gdk-pixbuf", "gnome:gdkpixbuf", "redhat:gdk_pixbuf"], debian = "gdk-pixbuf", pkgsrc = ["gdk-pixbuf2"]}
+git = {nvd = ["git-scm:git", "git:git", "git_project:git"], debian = "git", pkgsrc = ["git", "git-base"]}
+glib = {nvd = ["gnome:glib"], debian = "glib2.0", pkgsrc = ["glib2"]}
+glib-networking = {nvd = ["gnome:glib-networking"], debian = "glib-networking", pkgsrc = ["glib-networking"]}
+glibmm = {nvd = ["gnome:glibmm"], pkgsrc = ["glibmm"]}
+go = {none = "see go/stdlib and go/toolchain, which cover the modules that Go includes", gostd = true}
+gtk3 = {nvd = ["gnome:gtk", "gnome:gtk\\+"], debian = "gtk+3.0", pkgsrc = ["gtk3+"]}
+gtk-layer-shell = {nvd = ["wmww:gtk-layer-shell"], pkgsrc = ["gtk-layer-shell"]}
+gtkmm = {nvd = ["gnome:gtkmm"], pkgsrc = ["gtkmm3"]}
+harfbuzz = {nvd = ["harfbuzz_project:harfbuzz"], debian = "harfbuzz", pkgsrc = ["harfbuzz"]}
+hyprland = {nvd = ["hyprland:hyprland", "hyprwm:hyprland"], debian = "hyprland", pkgsrc = ["hyprland"]}
+icu = {nvd = ["icu-project:international_components_for_unicode", "unicode:international_components_for_unicode"], debian = "icu", pkgsrc = ["icu"]}
+jsoncpp = {nvd = ["jsoncpp_project:jsoncpp"], pkgsrc = ["jsoncpp"]}
+kitty = {nvd = ["kovidgoyal:kitty", "kitty_project:kitty"], debian = "kitty", pkgsrc = ["kitty"], lock = ["src/kitty-{version}/go.mod"], gostd = true}
+lazygit = {nvd = ["jesseduffield:lazygit"], pkgsrc = ["lazygit"], lock = ["src/lazygit-{version}/go.mod"], gostd = true}
+lcms2 = {nvd = ["littlecms:little_cms_color_engine", "littlecms:little_cms", "littlecms:lcms"], cna = ["little cms", "lcms2", "little-cms"], debian = "lcms2", pkgsrc = ["lcms2"]}
+libdisplay-info = {nvd = ["freedesktop:libdisplay-info"], pkgsrc = ["libdisplay-info"]}
+libdrm = {nvd = ["freedesktop:libdrm"], pkgsrc = ["libdrm"]}
+libepoxy = {nvd = ["libepoxy_project:libepoxy"], pkgsrc = ["libepoxy"]}
+libevdev = {nvd = ["freedesktop:libevdev"], pkgsrc = ["libevdev"]}
+libffi = {nvd = ["libffi_project:libffi"], debian = "libffi", pkgsrc = ["libffi"]}
+libgcrypt = {nvd = ["gnupg:libgcrypt", "gnu:libgcrypt", "libgcrypt20_project:libgcrypt20"], debian = "libgcrypt20", pkgsrc = ["libgcrypt"]}
+libgpg-error = {nvd = ["gnupg:libgpg-error"], pkgsrc = ["libgpg-error"]}
+libinput = {nvd = ["freedesktop:libinput"], debian = "libinput", pkgsrc = ["libinput"]}
+libjpeg-turbo = {nvd = ["libjpeg-turbo:libjpeg-turbo", "d.r.commander:libjpeg-turbo"], debian = "libjpeg-turbo", pkgsrc = ["libjpeg-turbo"]}
+libpng = {nvd = ["libpng:libpng", "greg_roelofs:libpng"], debian = "libpng1.6", pkgsrc = ["png"]}
+libpsl = {nvd = ["libpsl_project:libpsl"], pkgsrc = ["libpsl"]}
+libseat = {nvd = ["seatd_project:seatd"], debian = "seatd", pkgsrc = ["seatd"]}
+"libsigc++" = {nvd = ["libsigcplusplus:libsigc\\+\\+"], pkgsrc = ["libsigc++"]}
+libsoup3 = {news = "src/libsoup-{version}/NEWS", nvd = ["gnome:libsoup", "libsoup:libsoup"], debian = ["libsoup", "libsoup3"], pkgsrc = ["libsoup3"]}
+libtasn1 = {nvd = ["gnu:libtasn1", "free_software_foundation_inc.:libtasn1"], debian = "libtasn1-6", pkgsrc = ["libtasn1"]}
+libudev-minix = {none = "our own code"}
+libuv = {nvd = ["libuv:libuv", "libuv_project:libuv"], debian = "libuv1", pkgsrc = ["libuv"]}
+libwebp = {nvd = ["webmproject:libwebp"], debian = "libwebp", pkgsrc = ["libwebp"]}
+libwpe = {nvd = ["wpewebkit:libwpe"], pkgsrc = ["libwpe"]}
+libxkbcommon = {nvd = ["xkbcommon:libxkbcommon"], debian = "libxkbcommon", pkgsrc = ["libxkbcommon"]}
+libxml2 = {nvd = ["xmlsoft:libxml2"], debian = "libxml2", pkgsrc = ["libxml2"]}
+links = {nvd = ["twibright:links", "links:links"], cna = ["links2"], debian = "links2", pkgsrc = ["links", "links-gui"]}
+llvm = {nvd = ["llvm:llvm", "llvm:clang"], cna = ["llvm", "llvm-project"], debian = "llvm-toolchain-22", pkgsrc = ["llvm", "clang"]}
+lua = {nvd = ["lua:lua"], debian = "lua5.1", pkgsrc = ["lua51"]}
+luv = {nvd = ["luvit:luv"], pkgsrc = ["lua51-luv"]}
+mesa = {nvd = ["mesa3d:mesa", "mesa_project:mesa", "brian_paul:mesa"], debian = "mesa", pkgsrc = ["MesaLib"]}
+mpkg = {none = "our own code", lock = ["local/mpkg/Cargo.lock"]}
+mtdev = {nvd = ["freedesktop:mtdev"], pkgsrc = ["mtdev"]}
+neovim = {nvd = ["neovim:neovim"], debian = "neovim", pkgsrc = ["neovim"]}
+netsurf = {nvd = ["netsurf-browser:netsurf"], debian = "netsurf", pkgsrc = ["netsurf"]}
+nghttp2 = {nvd = ["nghttp2:nghttp2"], debian = "nghttp2", pkgsrc = ["nghttp2"]}
+openssl = {nvd = ["openssl:openssl"], debian = "openssl", pkgsrc = ["openssl"]}
+os-pc = {none = "our own code"}
+pango = {nvd = ["gnome:pango", "pango:pango"], debian = "pango1.0", pkgsrc = ["pango"]}
+pangomm = {nvd = ["gnome:pangomm"], pkgsrc = ["pangomm"]}
+pcre2 = {nvd = ["pcre:pcre2"], debian = "pcre2", pkgsrc = ["pcre2"]}
+pixman = {nvd = ["pixman:pixman"], debian = "pixman", pkgsrc = ["pixman"]}
+python = {nvd = ["python:python", "python_software_foundation:python"], cna = ["cpython"], debian = "python3.14", pkgsrc = ["python314"]}
+ripgrep = {nvd = ["ripgrep_project:ripgrep"], pkgsrc = ["ripgrep"], lock = ["src/ripgrep-{version}/Cargo.lock"]}
+shared-mime-info = {none = "data"}
+simde = {none = "only headers for compilers"}
+spdlog = {nvd = ["gabime:spdlog"], debian = "spdlog", pkgsrc = ["spdlog"]}
+sqlite3 = {nvd = ["sqlite:sqlite", "ghost:sqlite3"], cna = ["sqlite", "sqlite3"], debian = "sqlite3", pkgsrc = ["sqlite3"]}
+swaybg = {nvd = ["swaywm:swaybg"], pkgsrc = ["swaybg"]}
+tig = {nvd = ["jonas:tig"], pkgsrc = ["tig"]}
+tllist = {none = "one header"}
+tree-sitter = {nvd = ["tree-sitter:tree-sitter"], pkgsrc = ["tree-sitter"]}
+utf8proc = {nvd = ["juliastrings:utf8proc"], pkgsrc = ["utf8proc"]}
+vim = {nvd = ["vim:vim", "vim_development_group:vim", "vim_project:vim"], debian = "vim", pkgsrc = ["vim", "vim-share"]}
+waybar = {nvd = ["alexays:waybar"], pkgsrc = ["waybar"]}
+wayland = {nvd = ["wayland:wayland"], debian = "wayland", pkgsrc = ["wayland"]}
+wayland-protocols = {none = "data"}
+weston = {nvd = ["wayland:weston"], pkgsrc = ["weston"]}
+wlroots = {nvd = ["swaywm:wlroots", "wlroots:wlroots"], debian = "wlroots", pkgsrc = ["wlroots"]}
+wpebackend-fdo = {nvd = ["wpewebkit:wpebackend-fdo"], pkgsrc = ["wpebackend-fdo"]}
+wpewebkit = {nvd = ["wpewebkit:wpe_webkit", "webkitgtk:webkitgtk", "webkitgtk:webkitgtk\\+", "webkit:webkitgtk\\+"], cna = ["webkitgtk", "wpe webkit", "wpewebkit"], debian = "wpewebkit", pkgsrc = ["wpewebkit", "webkit-gtk"]}
+xkeyboard-config = {none = "data"}
+xxhash = {nvd = ["cyan4973:xxhash"], pkgsrc = ["xxhash"]}
+zlib = {nvd = ["zlib:zlib"], debian = "zlib", pkgsrc = ["zlib"]}

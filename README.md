@@ -189,6 +189,17 @@ NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
 
 Logs and screen captures are `tests/last-*`.
 
+### Reported security holes
+
+`security/check.py` compares everything we ship (base system, packages, and
+the Rust crates and Go modules in them) with public lists of security holes:
+NVD, Debian, pkgsrc, OSV and CISA. It takes about ten seconds, downloads the
+lists whole, and sends nothing about our versions. Run it before a release
+and at least once a week. It reports only holes without a decision; the
+decisions, with the reasons, are in `security/reviewed.txt`. Exit status 0
+means nothing new, 1 something new, 2 that the check is not complete. A new
+port needs an entry in `security/components.toml`.
+
 ## Layout
 
 | Path | Contents |
@@ -199,6 +210,7 @@ Logs and screen captures are `tests/last-*`.
 | `build-os.sh` | the branded base image |
 | `run-hyprland.sh` | the desktop image; boot it |
 | `release-image.sh` | the downloadable image |
+| `security/` | the check for reported security holes |
 | `test-*.sh`, `tests/` | gates |
 | `minix/`, `minix-ports/` | submodules |
 
