@@ -152,7 +152,10 @@ if [ -z "${SMP:-}" ]; then
 	SMP=1
 	[ "$ARCH" = amd64 ] && SMP=$(nproc) && [ "$SMP" -gt 4 ] && SMP=4
 fi
-exec "$QEMU" -machine pc -accel $accel $pit -m "$MEM" -smp "$SMP" -vga std \
+# QEMU's default CPU lacks what protects the kernel (SMEP, SMAP): use all the
+# features there are.
+exec "$QEMU" -machine pc -accel $accel -cpu "${CPU:-max}" $pit \
+	-m "$MEM" -smp "$SMP" -vga std \
 	-display none -vnc 127.0.0.1:$VNC -no-reboot \
 	-serial mon:stdio \
 	-kernel kernel -initrd "$mods" \

@@ -1,0 +1,151 @@
+# Decisions on reported holes, read by check.py:
+#   hole  component  state  reason
+# Hole and component may be patterns (*).  States:
+#   fixed       our copy has the fix, although its version does not show it
+#   unaffected  the hole cannot be used in what we ship
+#   later       we have it, and what is to be done
+# check.py says when a line is not needed any more, for instance after an
+# update.
+
+
+# --- Base system: old programs
+*                    base/binutils            later      binutils 2.23.2 of 2013: read only files you trust with objdump, nm, ld etc.; replace the whole program (and remove this line)
+CVE-2011-0418        base/ftpd                unaffected our glob() has a limit for braces (GLOB_LIMIT_BRACE)
+CVE-2023-45198       base/ftpd                fixed      ftpcmd.y as in NetBSD: no answer to MLST and MLSD without argument before the login
+CVE-2016-6354        base/flex                fixed      flex.skl has the fix; scanners are made anew in every release build
+CVE-2020-15945       base/lua                 unaffected the code came with Lua 5.4
+https://cve.mitre.org/cgi-bin/cvename.cgi?name=CAN-2005-3011 base/texinfo             unaffected this texindex (4.8) makes no temporary files and has no fixed buffers
+CVE-2006-4810        base/texinfo             unaffected this texindex (4.8) makes no temporary files and has no fixed buffers
+CVE-2005-3011        base/texinfo             unaffected this texindex (4.8) makes no temporary files and has no fixed buffers
+CVE-2026-11623       base/tmux                unaffected 1.9a has no images
+CVE-2026-42250       base/bzip2               fixed      bzip2recover.c checks the number of blocks
+
+# --- Base system: libraries
+CVE-2026-137951      base/expat               unaffected built with XML_GE=1 and without XML_UNICODE
+CVE-2026-139881      base/expat               unaffected takes its random numbers from arc4random_buf()
+CVE-2026-154165      base/expat               later      no release with a fix yet (2.11.0 is the newest)
+CVE-2026-137992      base/expat               later      no release with a fix yet (2.11.0 is the newest)
+CVE-2026-141595      base/expat               later      no release with a fix yet (2.11.0 is the newest)
+CVE-2026-141596      base/expat               later      no release with a fix yet (2.11.0 is the newest)
+CVE-2026-154739      base/sqlite              unaffected built without FTS5
+CVE-2026-154740      base/sqlite              unaffected built without FTS5
+CVE-2026-161338      base/sqlite              unaffected built without FTS5
+CVE-2026-152923      base/sqlite              unaffected built without FTS5
+CVE-2026-154741      base/sqlite              unaffected built without FTS5
+CVE-2026-154742      base/sqlite              unaffected built without FTS5
+CVE-2026-161339      base/sqlite              unaffected built without FTS5
+CVE-2026-63380       base/libevent            unaffected 2.1 has no WebSocket code (ws.c)
+CVE-2024-2467        base/openssl             unaffected a Perl module, not OpenSSL
+CVE-2026-120664      base/openssl             later      see ports/openssl
+CVE-2026-121481      base/openssl             later      see ports/openssl
+CVE-2026-95690       base/openssl             later      see ports/openssl
+CVE-2015-2305        base/nvi                 unaffected only on 32-bit systems
+TEMP-0496462-B3176F  base/nvi                 unaffected the installation script of the Debian package
+
+# --- Base system: code shared with the other BSDs
+CVE-2016-6559        base/bsd                 fixed      linkaddr.c 1.23
+CVE-2026-58081       base/bsd                 fixed      iconv modules updated; minix/tests/test129
+CVE-2026-58082       base/bsd                 unaffected ISO-2022: MB_LEN_MAX is 32 here
+CVE-2019-5600        base/bsd                 fixed      iconv modules updated; minix/tests/test129
+CVE-2014-5384        base/bsd                 fixed      iconv modules updated; minix/tests/test129
+CVE-2014-3951        base/bsd                 fixed      citrus_hz.c 1.4 has the fix
+CVE-2017-1000378     base/bsd                 fixed      qsort() recurses into the smaller part; minix/tests/test129
+CVE-2017-1082        base/bsd                 fixed      qsort() recurses into the smaller part; minix/tests/test129
+CVE-2017-1000373     base/bsd                 fixed      qsort() recurses into the smaller part; minix/tests/test129
+CVE-2016-1888        base/bsd                 fixed      addarg() stops when malloc() fails
+CVE-2026-2261        base/bsd                 fixed      our blacklistd closes the descriptor; bl.c also closes those of bad messages
+CVE-2019-6111        base/bsd                 later      rcp trusts the names that the server sends, by design; do not use it with strangers
+CVE-2011-3336        base/bsd                 unaffected regcomp() limits its recursion (RECLIMIT)
+CVE-2015-1416        base/bsd                 unaffected patch runs rcs without a shell, and only passes a, c, d, i and s on to ed
+CVE-2015-1418        base/bsd                 unaffected patch runs rcs without a shell, and only passes a, c, d, i and s on to ed
+CVE-2014-8517        base/bsd                 unaffected ftp 20150912 is newer than the fix
+CVE-2010-4816        base/bsd                 unaffected ftpd/popen.c checks gl_pathv
+CVE-2006-7252        base/bsd                 unaffected calloc() checks for overflow; jemalloc is not used
+CVE-2007-6754        base/bsd                 unaffected calloc() checks for overflow; jemalloc is not used
+CVE-2023-5941        base/bsd                 unaffected __sflush() resets the buffer before it writes
+CVE-2014-8611        base/bsd                 unaffected __sflush() resets the buffer before it writes
+CVE-2020-7450        base/bsd                 unaffected libfetch limits user and password while it reads them
+CVE-2022-23093       base/bsd                 unaffected ping does not copy the headers to the stack
+CVE-2025-14558       base/bsd                 unaffected there is no rtsold; dhcpcd checks domain names before resolvconf gets them
+CVE-2024-43688       base/bsd                 unaffected MINIX has its own cron and crontab
+CVE-2011-1075        base/bsd                 unaffected MINIX has its own cron and crontab
+CVE-2017-1000375     base/bsd                 unaffected stack and ld.elf_so are at random addresses of their own since 4.0.7
+CVE-2012-1577        base/bsd                 unaffected srandom(0) fills the state with other values than 0
+CVE-2019-19521       base/bsd                 unaffected code that only the other system has
+CVE-2020-7458        base/bsd                 unaffected code that only the other system has
+CVE-2020-7468        base/bsd                 unaffected code that only the other system has
+CVE-2024-7589        base/bsd                 unaffected code that only the other system has
+CVE-2019-19726       base/bsd                 unaffected code that only the other system has
+CVE-2024-45289       base/bsd                 unaffected code that only the other system has
+CVE-2020-7455        base/bsd                 unaffected code that only the other system has
+
+# --- Packages
+CVE-2024-2467        ports/openssl            unaffected a Perl module, not OpenSSL
+CVE-2026-120664      ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-121481      ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-95690       ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-154739      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-154740      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-161338      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-152923      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-154741      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-154742      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-161339      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-156182      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137067      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137072      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137073      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137068      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137069      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137074      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137082      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2026-137075      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
+CVE-2023-4039        ports/gcc-runtime        unaffected only for AArch64
+CVE-2026-114690      ports/gcc-runtime        unaffected parallel mode, which nothing uses
+CVE-2026-102010      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-114691      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-115455      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-115456      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-125709      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-95619       ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
+CVE-2026-18090       ports/gdk-pixbuf         unaffected built without the loader for .icns files
+CVE-2026-147483      ports/python             later      update to 3.14.12 when it is there
+CVE-2025-15367       ports/python             later      update to 3.14.12 when it is there
+CVE-2026-19552       ports/python             later      update to 3.14.12 when it is there
+CVE-2024-51317       ports/netsurf            later      no newer release than 3.11
+CVE-2025-29699       ports/netsurf            later      no newer release than 3.11
+CVE-2025-45663       ports/netsurf            later      no newer release than 3.11
+CVE-2025-13151       ports/libtasn1           fixed      4.21.0 has the fix (its NEWS); we also have the patch of Debian
+CVE-2026-129782      ports/hyprland           unaffected the code came with 0.56
+CVE-2024-33904       ports/hyprland           unaffected 0.22 has no HookSystem.cpp
+CVE-2026-137326      ports/icu                fixed      icu-78.3-minix.patch has the patch of Debian
+CVE-2024-2236        ports/libgcrypt          unaffected only WPE WebKit uses libgcrypt, not for RSA with PKCS#1 v1.5 padding
+CVE-2021-43519       ports/lua                unaffected 5.1 passes the depth of C calls on to a coroutine (lua_setlevel)
+CVE-2014-5461        ports/lua                fixed      lua-5.1.5-minix.patch has the patch of Debian
+CVE-2026-40393       ports/mesa               unaffected WebGPU is not built
+CVE-2026-50292       ports/libinput           unaffected a helper program for udev, which MINIX does not have
+CVE-2026-112271      ports/libdisplay-info    later      no release with a fix yet
+CVE-2023-37769       ports/pixman             unaffected in a test program, not in the library
+CVE-2024-32928       ports/curl               unaffected in Google's Nest devices, not in curl
+CVE-2026-113626      ports/glib               later      no release with a fix yet (2.90.3)
+CVE-2026-75466       ports/libjpeg-turbo      unaffected the PNG reader of cjpeg came later (Debian: never had it)
+TEMP-1153844-83400A  ports/dbus               unaffected in dbus-daemon, we only ship the library
+CVE-2026-121604      ports/wlroots            unaffected built without Xwayland
+CVE-2026-2436        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
+CVE-2026-4271        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
+CVE-2026-2443        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
+CVE-2026-12549       ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
+CVE-2026-5119        ports/libsoup3           fixed      3.7.1 sends no cookies to a proxy (allow_cookies_for_request)
+CVE-2026-66338       ports/libsoup3           fixed      3.8.0: a chunk size has to begin with a hex digit
+CVE-2026-1801        ports/libsoup3           fixed      3.6.6: only CRLF ends a line of chunked data
+CVE-2026-3634        ports/libsoup3           fixed      headers with CR or LF are rejected (SOUP_HEADER_VALUE_UNTRUSTED)
+CVE-2026-1536        ports/libsoup3           fixed      headers with CR or LF are rejected (SOUP_HEADER_VALUE_UNTRUSTED)
+CVE-2026-1467        ports/libsoup3           fixed      3.6.6: hosts in addresses are checked
+CVE-2026-1539        ports/libsoup3           fixed      3.8.0: no proxy credentials after a redirect to somebody else
+CVE-2026-2708        ports/libsoup3           fixed      3.7.1: different Content-Length headers are rejected
+CVE-2026-12548       ports/libsoup3           later      needs a message of more than 2 GB
+CVE-2025-4035        ports/libsoup3           later      no release with a fix yet (3.8.2)
+CVE-2025-9901        ports/libsoup3           later      no release with a fix yet (3.8.2)
+
+# --- Rust crates and Go modules
+RUSTSEC-2026-0620    rust/curve25519-dalek    later      mpkg: update to 5.1.0; only with AVX-512
