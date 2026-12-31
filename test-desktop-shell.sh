@@ -22,7 +22,7 @@ python3 - "$HERE/desktop/waybar.json" "$WORK/payload/waybar-test.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as f:
     config = json.load(f)
-config['clock']['format'] = '{:%a %d %b  %H:%M:%S}'
+config['clock']['format'] = '{:%A %H:%M:%S}'
 config['clock']['interval'] = 1
 with open(sys.argv[2], 'w') as f:
     json.dump(config, f)

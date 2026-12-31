@@ -4,7 +4,7 @@ the recipe, descr/<name> the package description and scripts/<name>.<phase>
 its install scripts, as ports/, pkg/descr and pkg/scripts in minix-ports.
 
 minix-desktop: the HyprMinix desktop (the Hyprland session).  Its files
-are those of ../desktop (start-hyprland, web, power-menu, wallpapers,
+are those of ../desktop (start-hyprland, hyprminix, web, keys, themes,
 Waybar configuration, start page, the rc.d script); minix-desktop.sh
 installs them, and its DEPENDS pull in Hyprland and the programs the
 session runs.  This directory is its (LOCAL) source directory.

@@ -1,0 +1,24 @@
+# HyprMinix: the colors of its wallpaper
+mode dark
+accent #38c6e6
+selection #17405c
+muted #44596d
+background #0a101b
+dark_background #070b13
+lighter_background #142133
+foreground #d7e6ef
+dark_foreground #6d8397
+bright_foreground #f2f8fb
+red #e5707a
+yellow #e6c070
+orange #e59a6c
+green #7fcf9b
+cyan #38c6e6
+blue #5a9fe0
+magenta #b096e0
+bright_red #f28b94
+bright_yellow #f2d28c
+bright_green #9be3b3
+bright_cyan #6fdcf2
+bright_blue #83bbf0
+bright_magenta #c8b3ef

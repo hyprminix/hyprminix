@@ -70,28 +70,36 @@ for KVM on AMD processors, where it makes several CPUs work together
 faster; leave it out with another `-accel`.
 
 Click into the QEMU window to give it the mouse; **Ctrl+Alt+G** releases
-it. If your host takes the Super (Windows) key, use **Alt** instead.
+it. If your host takes the Super (Windows) key for itself, click the menu
+button at the left of the bar and choose *Setup*, *Use Alt instead of
+Super for shortcuts*.
 
 **3. Use it:**
 
 | Keys | Action |
 |---|---|
-| Super/Alt + Return | terminal (kitty) |
-| Super/Alt + Shift + Return | lighter terminal (foot) |
-| Super/Alt + W | web browser (cog, WPE WebKit); Ctrl+L address, Ctrl+W close |
-| Super/Alt + B | NetSurf browser |
-| Super/Alt + Q | close the window |
-| Super/Alt + F / V | fullscreen / floating |
-| Super/Alt + arrows | move focus |
-| Super/Alt + 1..4, + Shift + 1..4 | switch workspace, move window there |
-| Super/Alt + mouse drag | move (left) / resize (right) a window |
-| Super/Alt + Shift + E | leave Hyprland |
+| Super + Space | the menu: programs, appearance, setup, software, help, power |
+| Super + K | all the keys (type to search) |
+| Super + Return | terminal (kitty); + Alt: a lighter one (foot) |
+| Super + Shift + B | web browser (cog, WPE WebKit); Ctrl+L address |
+| Super + Shift + N | editor |
+| Super + W | close the window |
+| Super + F / T | full screen / floating |
+| Super + arrows | move focus; + Shift: move the window |
+| Super + 1..0 | workspace 1 to 10; + Shift: move the window there |
+| Super + mouse drag | move (left button) / resize (right button) a window |
+| Super + Ctrl + T | theme: nine, for the desktop, the terminals and Vim together |
+| Super + Escape | power off, restart, log out |
 
-The **Power** button at the right of the top bar powers off, restarts or
-ends the session (it asks first). In the terminal you are the user
-`desk`. `su` makes you root (it asks for the password you chose). Install
-more software with `mpkg`, from signed packages on GitHub (the network
-comes up by DHCP at boot):
+The keys follow those of [Omarchy](https://omarchy.org). `hyprminix help`
+lists what the menu does as commands. Your own settings go into
+`~/.config/hypr/hyprland.conf`, own themes into
+`~/.config/hyprminix/themes/`; upgrades leave both alone.
+
+In the terminal you are the user `desk`. `su` makes you root (it asks for
+the password you chose). Install more software from the menu or with
+`mpkg`, from signed packages on GitHub (the network comes up by DHCP at
+boot):
 
 ```sh
 su                       # root
@@ -99,7 +107,7 @@ mpkg search editor       # what is there
 mpkg install neovim kitty ripgrep python
 mpkg upgrade             # newer versions of what is installed
 mpkg help
-poweroff                 # shut down (or the Power button)
+poweroff                 # shut down (or Super + Escape)
 ```
 
 The image file is the system's disk: changes stay. Add `,snapshot=on` to
@@ -115,9 +123,10 @@ console back, `start-hyprland disable` keeps it from starting at boot.
 
 ## What you get
 
-- **Desktop:** Hyprland 0.22 on wlroots, with Waybar, swaybg, rounded
-  corners, shadows, blur and animations through Mesa 24's llvmpipe
-  (software OpenGL with an LLVM JIT). Weston 14 is also available.
+- **Desktop:** Hyprland 0.22 on wlroots, with Waybar, a menu for
+  everything (fuzzel), nine themes, keyboard layouts and animations,
+  through Mesa 24's llvmpipe (software OpenGL with an LLVM JIT). Weston 14
+  is also available.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
   NetSurf web browsers, links; git, tig, lazygit, curl, vim, neovim,
   ripgrep, fd, Python 3.
@@ -183,7 +192,7 @@ The gates boot the desktop image headless (minix's
 captures:
 
 ```sh
-./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, web, Power, disable
+./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
 ```
 
@@ -204,7 +213,7 @@ port needs an entry in `security/components.toml`.
 
 | Path | Contents |
 |---|---|
-| `desktop/` | the session: `start-hyprland`, the default Hyprland configuration, Waybar, wallpapers, the web start page, the Power menu, `/etc/rc.d/hyprland` |
+| `desktop/` | the session: `start-hyprland`, `hyprminix` (menu, themes, settings), Hyprland's defaults and keys, themes, Waybar, the web start page, `/etc/rc.d/hyprland` |
 | `packages/` | recipes for minix-ports' `build-port.sh` (`minix-desktop.sh`), with `descr/` and `scripts/` (install scripts) |
 | `branding/brand.sh` | the name where users see it: boot menu, `/etc/os-release`, login banner, motd |
 | `build-os.sh` | the branded base image |

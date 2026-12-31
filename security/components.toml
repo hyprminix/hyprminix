@@ -351,6 +351,7 @@ fontconfig = {nvd = ["fontconfig_project:fontconfig"], debian = "fontconfig", pk
 foot = {nvd = ["dnkl:foot"], debian = "foot", pkgsrc = ["foot"]}
 freetype = {nvd = ["freetype:freetype"], debian = "freetype", pkgsrc = ["freetype2"]}
 fribidi = {nvd = ["gnu:fribidi"], debian = "fribidi", pkgsrc = ["fribidi"]}
+fuzzel = {nvd = ["dnkl:fuzzel"], pkgsrc = ["fuzzel"], since = 2022, words = ["nanosvg"]}
 gcc-runtime = {nvd = ["gnu:gcc", "gnu:libstdc\\+\\+", "gnu:libgcc"], debian = "gcc-13", pkgsrc = ["gcc13", "gcc13-libs"]}
 gdk-pixbuf = {nvd = ["gnome:gdk-pixbuf", "gnome:gdkpixbuf", "redhat:gdk_pixbuf"], debian = "gdk-pixbuf", pkgsrc = ["gdk-pixbuf2"]}
 git = {nvd = ["git-scm:git", "git:git", "git_project:git"], debian = "git", pkgsrc = ["git", "git-base"]}
@@ -364,6 +365,7 @@ gtkmm = {nvd = ["gnome:gtkmm"], pkgsrc = ["gtkmm3"]}
 harfbuzz = {nvd = ["harfbuzz_project:harfbuzz"], debian = "harfbuzz", pkgsrc = ["harfbuzz"]}
 hyprland = {nvd = ["hyprland:hyprland", "hyprwm:hyprland"], debian = "hyprland", pkgsrc = ["hyprland"]}
 icu = {nvd = ["icu-project:international_components_for_unicode", "unicode:international_components_for_unicode"], debian = "icu", pkgsrc = ["icu"]}
+jetbrains-mono-nerd = {none = "data"}
 jsoncpp = {nvd = ["jsoncpp_project:jsoncpp"], pkgsrc = ["jsoncpp"]}
 kitty = {nvd = ["kovidgoyal:kitty", "kitty_project:kitty"], debian = "kitty", pkgsrc = ["kitty"], lock = ["src/kitty-{version}/go.mod"], gostd = true}
 lazygit = {nvd = ["jesseduffield:lazygit"], pkgsrc = ["lazygit"], lock = ["src/lazygit-{version}/go.mod"], gostd = true}
@@ -424,6 +426,7 @@ weston = {nvd = ["wayland:weston"], pkgsrc = ["weston"]}
 wlroots = {nvd = ["swaywm:wlroots", "wlroots:wlroots"], debian = "wlroots", pkgsrc = ["wlroots"]}
 wpebackend-fdo = {nvd = ["wpewebkit:wpebackend-fdo"], pkgsrc = ["wpebackend-fdo"]}
 wpewebkit = {nvd = ["wpewebkit:wpe_webkit", "webkitgtk:webkitgtk", "webkitgtk:webkitgtk\\+", "webkit:webkitgtk\\+"], cna = ["webkitgtk", "wpe webkit", "wpewebkit"], debian = "wpewebkit", pkgsrc = ["wpewebkit", "webkit-gtk"]}
+x11-compose = {none = "data"}
 xkeyboard-config = {none = "data"}
 xxhash = {nvd = ["cyan4973:xxhash"], pkgsrc = ["xxhash"]}
 zlib = {nvd = ["zlib:zlib"], debian = "zlib", pkgsrc = ["zlib"]}

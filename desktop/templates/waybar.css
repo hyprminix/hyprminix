@@ -1,0 +1,9 @@
+/* Made by `hyprminix theme` from the theme's colors. */
+@import url("/usr/pkg/share/minix-desktop/waybar.css");
+@define-color background {{background}};
+@define-color foreground {{foreground}};
+@define-color bright {{bright_foreground}};
+@define-color dim {{dark_foreground}};
+@define-color selection {{selection}};
+@define-color accent {{accent}};
+@define-color red {{red}};

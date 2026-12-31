@@ -16,10 +16,11 @@
 #  2. Boot it: serial console (root login, no password) in this terminal,
 #     screen on VNC 127.0.0.1:5901 (a viewer is started if one is found).
 #     Hyprland starts at boot (rc.d/hyprland, as "desk"); SUPER+Return
-#     (or ALT+Return) in the VNC window opens kitty.  In the guest:
+#     in the VNC window opens kitty, SUPER+Space the menu (the button at
+#     the left of the bar, where ALT can replace SUPER).  In the guest:
 #     `start-hyprland stop` / `start-hyprland` (again);
 #     `start-hyprland disable` (with PERSIST=1) keeps it off at boot.
-#     Leave with `poweroff` (or the bar's Power button), or Ctrl-A x.
+#     Leave with `poweroff` (or SUPER+Escape), or Ctrl-A x.
 #
 # Env: ARCH=i386|amd64  IMAGE=<base image>  VNC=<display, default 1>
 #      DESKTOP_PKGS=<packages of the desktop image, see 1.>

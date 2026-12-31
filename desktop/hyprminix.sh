@@ -1,0 +1,573 @@
+#!/bin/sh
+# hyprminix - the desktop's menu, themes and settings (package
+# minix-desktop: /usr/pkg/bin/hyprminix).  Run it as the desktop user;
+# `hyprminix help` lists the commands.
+#
+# Files, in ~/.config/hyprminix (H):
+#   settings            what was chosen, "name value" lines (see defaults)
+#   settings.conf       the same for Hyprland, made from it
+#   current/            the theme's configuration files, made from its
+#                       colors and the templates; current/wallpaper
+#   themes/, templates/ your own, used before those in share/minix-desktop:
+#                       a theme is a directory with a file "colors" and
+#                       pictures 1.png, 2.png ...
+#   waybar.json, waybar.css   your own bar, instead of the package's
+PKG=/usr/pkg
+D=$PKG/share/minix-desktop
+SELF=$PKG/bin/hyprminix
+H=${XDG_CONFIG_HOME:-$HOME/.config}/hyprminix
+C=$H/current
+PATH=$PATH:$PKG/bin:/sbin:/usr/sbin
+unset LD_LIBRARY_PATH	# would beat the ports' RPATH
+
+usage() {
+	cat <<'EOT'
+hyprminix - the HyprMinix desktop
+  menu [apps|appearance|theme|setup|software|learn|system]
+                              the menu (Super+Space), or a part of it
+  keys                        the keys (Super+K); Return runs the chosen one
+  theme                       the theme in use
+  theme list | next | NAME    all themes, change it
+  background [next|NUMBER]    the theme's wallpapers
+  set                         the settings
+  set keyboard LAYOUT         keyboard layout: us, gb, de, fr ...
+  set mod super|alt           the key for the desktop's shortcuts
+  set resolution WxH|auto     screen size, such as 1280x800
+  toggle animations|gaps      on or off
+  bar [toggle]                show or hide the bar
+  open terminal|foot|browser|netsurf|editor|activity
+  show about|network|settings a small window with information
+  close-all                   close all windows
+EOT
+}
+
+die() { echo "hyprminix: $*" >&2; exit 1; }
+
+# --- settings --------------------------------------------------------------
+
+defaults() {
+	cat <<'EOT'
+theme hyprminix
+background 1
+keyboard us
+mod super
+resolution auto
+animations on
+gaps on
+EOT
+}
+get() {	# <name>
+	{ cat "$H/settings" 2> /dev/null; defaults; } |
+	    awk -v n="$1" '$1 == n { print $2; exit }'
+}
+put() {	# <name> <value>
+	mkdir -p "$H" || exit 1
+	{ [ ! -f "$H/settings" ] || awk -v n="$1" '$1 != n' "$H/settings"
+	  echo "$1 $2"; } > "$H/settings.new" && mv "$H/settings.new" "$H/settings"
+}
+
+# Keyboard layouts without Latin letters.
+NONLATIN=" af am ara bd bg bt by dz et ge gr il in iq ir kg kh kz la lk mk mm mn mv np pk rs ru sy th tj ua "
+
+# Hyprland reads this before its defaults: the variables of keys.conf.
+write_settings() {
+	mod=SUPER var=ALT cycle=ALT
+	[ "$(get mod)" = alt ] && mod=ALT var="CTRL SHIFT" cycle=SUPER
+	mode=$(get resolution); [ "$mode" = auto ] && mode=preferred
+	anim=0; [ "$(get animations)" = on ] && anim=1
+	in=0 out=0; [ "$(get gaps)" = on ] && in=5 out=10
+	layout=$(get keyboard) variant=
+	case $layout in *:*) variant=${layout#*:} layout=${layout%%:*} ;; esac
+	# The shortcuts need Latin letters: "us" as well, both Shift keys switch.
+	options=
+	case $NONLATIN in
+	*" $layout "*) layout="us,$layout" variant=",$variant" options=grp:shifts_toggle ;;
+	esac
+	mkdir -p "$H" || exit 1
+	cat > "$H/settings.conf.new" <<EOT
+# Made by hyprminix from "settings" (hyprminix set, or the menu).
+\$mod = $mod
+\$var = $var
+\$cycle = $cycle
+monitor=,$mode,auto,1
+input {
+    kb_layout = $layout
+    kb_variant = $variant
+    kb_options = $options
+}
+animations {
+    enabled = $anim
+}
+general {
+    gaps_in = $in
+    gaps_out = $out
+}
+EOT
+	mv "$H/settings.conf.new" "$H/settings.conf"
+}
+
+# --- the running session ---------------------------------------------------
+
+ctl() {
+	if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+		$PKG/bin/hyprctl "$@"
+	else
+		$PKG/bin/start-hyprland ctl "$@"
+	fi
+}
+running() { ps -axo pid,command | awk -v p="$PKG/bin/$1" '$2 == p { print $1 }'; }
+session() { [ -n "$(running Hyprland)" ]; }
+own() { if [ -f "$H/$1" ]; then echo "$H/$1"; else echo "$2"; fi; }
+
+# From the session: a child of Hyprland, wherever this was called.
+start_bar() {
+	ctl dispatch exec "$PKG/bin/waybar -c $(own waybar.json $D/waybar.json) -s $(own waybar.css $C/waybar.css) > /tmp/waybar.log 2>&1" > /dev/null
+}
+start_wallpaper() {
+	old=$(running swaybg)
+	ctl dispatch exec "$PKG/bin/swaybg -i $C/wallpaper -m fill > /tmp/swaybg.log 2>&1" > /dev/null
+	# The new one first: no flash of an empty background.
+	[ -z "$old" ] || { sleep 1; kill $old 2> /dev/null; }
+}
+
+# --- themes ----------------------------------------------------------------
+
+theme_dir() {
+	for d in "$H/themes/$1" "$D/themes/$1"; do
+		[ -f "$d/colors" ] && { echo "$d"; return; }
+	done
+	return 1
+}
+themes() {
+	for d in "$D"/themes/* "$H"/themes/*; do
+		[ -f "$d/colors" ] && echo "${d##*/}"
+	done | sort -u
+}
+title() { echo "$1" | awk -F- '{ for (i = 1; i <= NF; i++) printf "%s%s", toupper(substr($i, 1, 1)) substr($i, 2), (i < NF ? " " : "\n") }'; }
+
+# The theme's files, each written beside the old one and renamed: Hyprland
+# reads current/hypr.conf again as soon as it changes.
+make_theme() {
+	t=$(theme_dir "$1") || die "no theme $1 (hyprminix theme list)"
+	mkdir -p "$C" || exit 1
+	set --
+	for f in "$D"/templates/* "$H"/templates/*; do
+		[ -f "$f" ] && set -- "$@" "$f"
+	done
+	awk -v out="$C" '
+	FNR == NR {
+		if ($1 != "" && $1 !~ /^#/) {
+			v[$1] = $2; s = $2; sub(/^#/, "", s); v[$1 "_strip"] = s
+		}
+		next
+	}
+	FNR == 1 {
+		if (o != "") close(o)
+		n = split(FILENAME, p, "/"); o = out "/" p[n] ".new"
+		printf "" > o
+	}
+	{
+		while (match($0, /[{][{][a-z_]+[}][}]/)) {
+			k = substr($0, RSTART + 2, RLENGTH - 4)
+			$0 = substr($0, 1, RSTART - 1) v[k] substr($0, RSTART + RLENGTH)
+		}
+		print > o
+	}' "$t/colors" "$@" || exit 1
+	for f; do mv "$C/${f##*/}.new" "$C/${f##*/}"; done
+	link_wallpaper "$t"
+}
+wallpapers() {	# <theme dir>: their number
+	n=0
+	while [ -f "$1/$((n + 1)).png" ]; do n=$((n + 1)); done
+	echo $n
+}
+link_wallpaper() {	# <theme dir>
+	b=$(get background)
+	[ -f "$1/$b.png" ] || { b=1; put background 1; }
+	rm -f "$C/wallpaper"; ln -s "$1/$b.png" "$C/wallpaper"
+}
+# Open programs: Hyprland by itself, the bar, kitty and Neovim by a signal,
+# foot (and what else draws on a terminal of this user) by escape sequences.
+apply_theme() {
+	session || return 0
+	ctl reload > /dev/null
+	start_wallpaper
+	for p in $(running waybar); do kill -USR2 $p; done
+	for p in $(running kitty); do kill -USR1 $p; done
+	# Vim looks itself: see templates/colors.vim.
+	for p in $(ps -axo user,pid,command | awk -v u="$(id -un)" '
+	    $1 == u && $3 ~ /(^|\/)nvim$/ { print $2 }'); do
+		kill -USR1 $p
+	done
+	seq=$(awk '{ printf "\033]%s\033\\", $0 }' "$C/osc")
+	for t in $(ps -axo user,tty,command | awk -v u="$(id -un)" '
+	    $1 == u && $2 != "?" && $2 !~ /^(console|tty0|ttyc)/ { print $2 }' | sort -u); do
+		for f in /dev/$t /dev/pts/$t; do
+			[ -c $f ] && [ -w $f ] && printf '%s' "$seq" > $f
+		done
+	done 2> /dev/null
+}
+set_theme() {
+	theme_dir "$1" > /dev/null || die "no theme $1 (hyprminix theme list)"
+	[ "$(get theme)" = "$1" ] || put background 1
+	put theme "$1"
+	make_theme "$1"
+	apply_theme
+}
+after() {	# <word> <words...>: the one after it, the first after the last
+	x=$1; shift; first=$1
+	while [ $# -gt 0 ]; do
+		[ "$1" = "$x" ] && { echo "${2:-$first}"; return; }
+		shift
+	done
+	echo "$first"
+}
+
+# --- menus -----------------------------------------------------------------
+
+# pick <prompt> [fuzzel options]: lines "icon|text|command" on stdin; prints
+# the chosen command.
+pick() {
+	pr=$1; shift
+	$PKG/bin/fuzzel --config "$C/fuzzel.ini" --dmenu --only-match \
+	    --nth-delimiter='|' --with-nth='{1}  {2}' --match-nth=2 \
+	    --accept-nth=3 --prompt "$pr" "$@" 2> /tmp/fuzzel-$(id -un).log
+}
+mark() { [ "$1" = "$2" ] && echo "  ✓"; }
+
+items() {
+	case $1 in
+	root) cat <<'EOT'
+󰀻|Programs|menu apps
+󰏘|Appearance|menu appearance
+󰒓|Setup|menu setup
+󰏗|Software|menu software
+󰧑|Learn|menu learn
+󰐥|System|menu system
+EOT
+		;;
+	appearance) cat <<EOT
+󰸌|Theme|menu theme
+󰸉|Next wallpaper|$SELF background next
+󰍜|Bar on or off|$SELF bar toggle
+󰕴|Gaps between windows: $(get gaps)|$SELF toggle gaps
+󰗘|Animations: $(get animations)|$SELF toggle animations
+EOT
+		;;
+	theme)	now=$(get theme)
+		for t in $(themes); do
+			echo "󰸌|$(title $t)$(mark $t $now)|$SELF theme $t"
+		done ;;
+	setup)
+		other="Alt instead of Super"; new=alt
+		[ "$(get mod)" = alt ] && other="Super instead of Alt" new=super
+		cat <<EOT
+󰌌|Keyboard layout: $(get keyboard)|menu keyboard
+󰘳|Use $other for shortcuts|$SELF set mod $new
+󰍹|Screen size: $(get resolution)|menu resolution
+󰈀|Network|$SELF show network
+󰏫|Hyprland settings|$SELF edit $HOME/.config/hypr/hyprland.conf
+EOT
+		;;
+	keyboard) now=$(get keyboard)
+		awk -v now="$now" -v self="$SELF" -v non="$NONLATIN" '
+		/^!/ { on = ($2 == "layout"); next }
+		on && NF > 1 && $1 != "custom" {
+			l = $1; $1 = ""; sub(/^ /, "")
+			if (index(non, " " l " ")) $0 = $0 ", both Shift keys switch"
+			line = "󰌌|" $0 " (" l ")" (l == now ? "  ✓" : "") "|" self " set keyboard " l
+			if (l == now) print line; else rest[n++] = line
+		}
+		END { for (i = 0; i < n; i++) print rest[i] }' \
+		    $PKG/share/X11/xkb/rules/evdev.lst ;;
+	resolution) now=$(get resolution)
+		for r in auto 1024x768 1280x720 1280x800 1366x768 1440x900 \
+		    1600x900 1680x1050 1920x1080 1920x1200; do
+			echo "󰍹|$r$(mark $r $now)|$SELF set resolution $r"
+		done ;;
+	software) cat <<EOT
+󰏗|Install|$SELF run software install
+󰚰|Update everything|$SELF run software upgrade
+󰆴|Remove|$SELF run software remove
+󰉹|What is installed|$SELF run software list
+EOT
+		;;
+	learn) cat <<EOT
+󰌌|Keys|$SELF keys
+󰖟|HyprMinix|$SELF open browser https://github.com/hyprminix/hyprminix
+󰖟|MINIX 3|$SELF open browser https://wiki.minix3.org
+󰋽|About this system|$SELF show about
+EOT
+		;;
+	system) cat <<EOT
+󰍃|Log out (text console)|ctl dispatch exit
+󰜉|Restart|down -r
+󰐥|Power off|down -p
+EOT
+		;;
+	*) die "no menu $1" ;;
+	esac
+}
+prompt() {
+	case $1 in
+	root) echo "" ;;
+	*) echo "$(title $1)  " ;;
+	esac
+}
+# Escape in a menu goes back to the one it was opened from.  Returns 1 when
+# left that way, 0 when something was run.
+menu() {
+	[ "$1" = apps ] && exec $PKG/bin/fuzzel --config "$C/fuzzel.ini" --prompt "Programs  "
+	while :; do
+		c=$(items $1 | pick "$(prompt $1)")
+		case $c in
+		"")	return 1 ;;
+		"menu "*) (menu ${c#menu }) && return 0 ;;
+		*)	eval "$c"; return 0 ;;
+		esac
+	done
+}
+down() {	# <shutdown option>; members of group operator may
+	/sbin/shutdown "$1" now > /dev/null 2>&1 ||
+	    run "echo 'You may not do this (not in group operator).'"
+}
+
+# The binds of keys.conf and of the user's configuration, as
+# "keys|description|dispatcher|argument".
+key_table() {
+	awk '
+	function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+	/^[$][a-z]+ *=/ { split($0, a, "="); var[trim(a[1])] = trim(a[2]); next }
+	/^#: / { d = substr($0, 4); next }
+	/^bind[a-z]* *=/ {
+		s = $0; sub(/^bind[a-z]* *= */, "", s)
+		for (x in var) while ((i = index(s, x)) > 0)
+			s = substr(s, 1, i - 1) var[x] substr(s, i + length(x))
+		n = split(s, f, ","); m = f[1]; arg = trim(f[4])
+		for (i = 5; i <= n; i++) arg = arg "," f[i]
+		k = ""
+		if (m ~ /SUPER/) k = k "Super + "
+		if (m ~ /CTRL/) k = k "Ctrl + "
+		if (m ~ /ALT/) k = k "Alt + "
+		if (m ~ /SHIFT/) k = k "Shift + "
+		key = trim(f[2])
+		if (key == "mouse:272") key = "drag"
+		else if (key == "mouse:273") key = "right drag"
+		else if (key ~ /^mouse_/) key = "wheel"
+		else if (key == 20) key = "minus"
+		else if (key == 21) key = "equal"
+		else if (key ~ /^1[0-9]$/) key = (key - 9) % 10
+		else key = toupper(substr(key, 1, 1)) substr(key, 2)
+		if (d == "") d = trim(f[3]) " " arg
+		if ($0 ~ /^bindm/) f[3] = ""
+		printf "%-28s|%s|%s|%s\n", k key, d, trim(f[3]), arg
+		d = ""
+	}' "$H/settings.conf" "$D/hypr/keys.conf" "$HOME/.config/hypr/hyprland.conf"
+}
+keys() {
+	i=$(key_table | $PKG/bin/fuzzel --config "$C/fuzzel.ini" --dmenu \
+	    --only-match --index --nth-delimiter='|' --with-nth='{1} {2}' \
+	    --width 66 --lines 20 --prompt "Keys  " 2> /tmp/fuzzel-$(id -un).log)
+	[ -n "$i" ] || exit 0
+	l=$(key_table | sed -n "$((i + 1))p")
+	a=${l#*|*|}; [ "${a%%|*}" = "" ] || ctl dispatch "${a%%|*}" "${a#*|}" > /dev/null
+}
+
+# --- programs --------------------------------------------------------------
+
+run() {	# <command>: in a small floating terminal, which waits at the end
+	exec $PKG/bin/foot --app-id=hyprminix --title=HyprMinix \
+	    /bin/sh -c "$1; echo; printf 'Press Return to close '; read x" \
+	    > /dev/null 2>&1
+}
+have() { [ -x "$PKG/bin/$1" ]; }
+editor() { for e in nvim vim; do have $e && { echo $PKG/bin/$e; return; }; done; echo /usr/bin/vi; }
+open() {
+	log=/tmp/$1-$(id -un).log
+	case $1 in
+	terminal) if have kitty; then exec $PKG/bin/kitty > /tmp/kitty-$(id -un).log 2>&1
+		else open foot; fi ;;
+	foot)	exec $PKG/bin/foot > $log 2>&1 ;;
+	browser) shift; exec $PKG/bin/web "$@" ;;
+	netsurf) exec $PKG/bin/netsurf-fb -f wl > $log 2>&1 ;;
+	editor)	shift; exec $PKG/bin/foot "$(editor)" "$@" > $log 2>&1 ;;
+	activity) exec $PKG/bin/foot --title=Activity /usr/bin/top > $log 2>&1 ;;
+	*) die "open what? (hyprminix help)" ;;
+	esac
+}
+
+# In a terminal; mpkg needs root.
+software() {
+	case $1 in
+	list)	pkg_info | less -K; return ;;
+	install) echo "Install software"; echo
+		printf "Search for: "; read w; [ -n "$w" ] || return
+		c="mpkg search '$w' && printf '\nPackage to install (Return: none): ' && read p && [ -n \"\$p\" ] && mpkg install \"\$p\"" ;;
+	remove)	echo "Remove software"; echo
+		pkg_info | awk '{ sub(/-[0-9][^-]*$/, "", $1); print $1 }' | sort | column 2> /dev/null
+		printf "\nPackage to remove (Return: none): "; read w; [ -n "$w" ] || return
+		c="mpkg remove '$w'" ;;
+	upgrade) c="mpkg update && mpkg upgrade" ;;
+	*)	die "software install|remove|upgrade|list" ;;
+	esac
+	case ${w:-} in *[!A-Za-z0-9._+-]*) echo "Letters and digits only."; return 1 ;; esac
+	echo; echo "The password of root (the administrator) is needed."
+	su root -c "PATH=\$PATH:$PKG/bin:$PKG/sbin; $c"
+}
+
+about() {
+	. /etc/os-release 2> /dev/null
+	mem=$(awk '{ printf "%d of %d MB in use", ($2 - $3) * $1 / 1048576, $2 * $1 / 1048576 }' /proc/meminfo)
+	a=$(printf '\033[36m') b=$(printf '\033[1m') z=$(printf '\033[0m')
+	cat <<EOT
+
+  $a   __ __                     __  ___ _        _
+  $a  / // /__ __ ___   ____    /  |/  /(_)___   (_)__ __
+  $a / _  // // // _ \\ / __/   / /|_/ // // _ \\ / / \\ \\ /
+  $a/_//_/ \\_, // .__//_/     /_/  /_//_//_//_//_/ /_\\_\\
+  $a      /___//_/$z
+
+  ${b}System$z     ${PRETTY_NAME:-HyprMinix} on $(uname -s) $(uname -r) ($(uname -m))
+  ${b}Processors$z $(sysctl -n hw.ncpuonline 2> /dev/null || sysctl -n hw.ncpu)
+  ${b}Memory$z     $mem
+  ${b}Up$z         $(uptime | sed 's/^.*up *//; s/, *[0-9]* user.*//')
+  ${b}Desktop$z    Hyprland, theme $(title $(get theme))
+  ${b}Packages$z   $(pkg_info 2> /dev/null | wc -l | tr -d ' ')
+EOT
+}
+
+show() {
+	case $1 in
+	about|network|settings) run "$SELF print $1" ;;
+	*) die "show about|network|settings" ;;
+	esac
+}
+print() {
+	case $1 in
+	about) about ;;
+	settings) for s in $(defaults | awk '{ print $1 }'); do echo "$s $(get $s)"; done ;;
+	network) echo; ifconfig -a | awk '
+		/^[a-z]/ { i = $1; sub(/:$/, "", i); next }
+		i ~ /^lo/ { next }
+		$1 == "status:" { print "  " i "  " $0 }
+		$1 == "inet" { print "  " i "  address " $2 }'
+		echo; echo "  Name servers"; awk '$1 == "nameserver" { print "  " $2 }' /etc/resolv.conf
+		echo; echo "  Gateway"; route -n show 2> /dev/null | awk '$1 == "default" { print "  " $2 }' ;;
+	esac
+}
+
+# --- the bar's modules -----------------------------------------------------
+
+bar() {
+	case ${1:-toggle} in
+	toggle)	w=$(running waybar)
+		if [ -n "$w" ]; then kill -USR1 $w; else start_bar; fi ;;
+	network) ifconfig -a | awk '
+		/^[a-z]/ { i = $1; sub(/:$/, "", i) }
+		$1 == "inet" && i !~ /^lo/ && a == "" { a = i " " $2 }
+		END {
+			if (a != "") printf "{\"text\":\"󰈀\",\"tooltip\":\"%s\",\"class\":\"up\"}\n", a
+			else print "{\"text\":\"󰈂\",\"tooltip\":\"No network\",\"class\":\"down\"}"
+		}' ;;
+	cpu)	f=${XDG_RUNTIME_DIR:-/tmp}/hyprminix-cpu
+		new=$(sysctl -n kern.cp_time | awk -F'[=,]' '{ for (i = 2; i <= NF; i += 2) t += $i; print t, $NF + 0 }')
+		read ot oi 2> /dev/null < $f || ot=0 oi=0
+		echo "$new" > $f
+		echo "$new $ot $oi $(cat /proc/meminfo)" | awk '{
+			t = $1 - $3; p = t > 0 ? 100 - 100 * ($2 - $4) / t : 0
+			printf "{\"text\":\"󰍛 %d%%\",\"tooltip\":\"Processor %d%%, memory %d of %d MB\"}\n",
+			    p, p, ($6 - $7) * $5 / 1048576, $6 * $5 / 1048576
+		}' ;;
+	esac
+}
+
+# --- set-up ----------------------------------------------------------------
+
+# Called by start-hyprland before every start: the files the session needs,
+# and programs' configurations that load the theme, where there is none yet.
+first() {	# <file>, contents on stdin; only if there is no such file
+	if [ -e "$1" ]; then cat > /dev/null
+	else mkdir -p "${1%/*}" && cat > "$1"; fi
+}
+prepare() {
+	umask 022
+	mkdir -p "$H/themes" "$C" || exit 1
+	[ -f "$H/settings" ] || defaults > "$H/settings"
+	write_settings
+	t=$(get theme)
+	theme_dir "$t" > /dev/null || { t=hyprminix; put theme $t; }
+	make_theme $t
+	first "$HOME/.config/kitty/kitty.conf" <<EOT
+# The theme's colors and font; your own settings after it.
+include $C/kitty.conf
+EOT
+	first "$HOME/.config/foot/foot.ini" <<EOT
+# The theme's colors and font; your own settings after it.
+[main]
+include=$C/foot.ini
+EOT
+	[ -e "$HOME/.vim/vimrc" ] || first "$HOME/.vimrc" <<EOT
+source \$VIMRUNTIME/defaults.vim
+source $C/colors.vim
+EOT
+	[ -e "$HOME/.config/nvim/init.lua" ] || first "$HOME/.config/nvim/init.vim" <<EOT
+source $C/colors.vim
+EOT
+}
+
+case "${1:-help}" in
+help|-h|--help) usage ;;
+prepare) prepare ;;
+start)	start_wallpaper; start_bar ;;
+menu)	menu "${2:-root}" ;;
+keys)	keys ;;
+theme)	case "${2:-}" in
+	"") get theme ;;
+	list) themes ;;
+	next) set_theme "$(after "$(get theme)" $(themes))" ;;
+	set) set_theme "${3:?theme}" ;;
+	*) set_theme "$2" ;;
+	esac ;;
+background)
+	d=$(theme_dir "$(get theme)") || exit 1
+	n=${2:-next}
+	[ "$n" = next ] && n=$(($(get background) % $(wallpapers "$d") + 1))
+	[ -f "$d/$n.png" ] || die "no wallpaper $n in this theme"
+	put background "$n"; link_wallpaper "$d"
+	session && start_wallpaper ;;
+set)	[ $# = 1 ] && { print settings; exit; }
+	[ $# = 3 ] || die "set NAME VALUE (hyprminix help)"
+	case "$2 $3" in
+	"mod super"|"mod alt"|"resolution auto") ;;
+	"keyboard "*[!a-z:_-]*) die "no such layout: $3" ;;
+	"keyboard "?*) awk -v l="${3%%:*}" '
+		/^!/ { on = ($2 == "layout"); next } on && $1 == l { f = 1 }
+		END { exit !f }' $PKG/share/X11/xkb/rules/evdev.lst ||
+		    die "no such layout: $3" ;;
+	"resolution "[1-9]*x[1-9]*)
+		case $3 in *[!0-9x]*) die "no such size: $3" ;; esac ;;
+	"theme "*) set_theme "$3"; exit ;;
+	*) die "cannot set $2 to $3 (hyprminix help)" ;;
+	esac
+	put "$2" "$3"; write_settings
+	session && ctl reload > /dev/null ;;
+toggle)	case "${2:-}" in
+	animations|gaps) ;;
+	*) die "toggle animations|gaps" ;;
+	esac
+	v=on; [ "$(get $2)" = on ] && v=off
+	put $2 $v; write_settings
+	session && ctl reload > /dev/null ;;
+bar)	bar "${2:-toggle}" ;;
+open)	shift; open "$@" ;;
+edit)	shift; open editor "$@" ;;
+show)	show "${2:-about}" ;;
+print)	print "${2:-about}" ;;
+run)	shift; run "$SELF $*" ;;
+software) software "${2:-}" ;;
+close-all)
+	for a in $(ctl clients | awk '/^Window / { print $2 }'); do
+		ctl dispatch closewindow address:0x$a > /dev/null
+	done ;;
+*)	usage >&2; exit 1 ;;
+esac

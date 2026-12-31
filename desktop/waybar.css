@@ -1,49 +1,71 @@
+/* The bar.  The colors (@accent, ...) come from the theme: hyprminix makes
+ * ~/.config/hyprminix/current/waybar.css, which loads this file.  Your own
+ * version: ~/.config/hyprminix/waybar.css, used instead of that one. */
 * {
-  font-family: "DejaVu Sans";
+  font-family: "JetBrainsMono Nerd Font", "DejaVu Sans Mono";
   font-size: 13px;
   min-height: 0;
-}
-
-window#waybar {
-  background: rgba(9, 14, 23, 0.94);
-  color: #e6edf3;
-  border-bottom: 2px solid #4f8fb8;
-}
-
-#workspaces button {
-  padding: 0 9px;
-  margin: 3px 2px;
   border: 0;
   border-radius: 0;
-  background: transparent;
-  color: #a9b8c6;
   box-shadow: none;
   text-shadow: none;
 }
 
+window#waybar {
+  background: @background;
+  color: @foreground;
+}
+
+#workspaces button {
+  padding: 0 8px;
+  background: transparent;
+  color: @dim;
+}
+
 #workspaces button.active {
-  background: #315f7d;
-  color: #ffffff;
+  background: @selection;
+  color: @bright;
 }
 
 #workspaces button.urgent {
-  background: #9d4d52;
-  color: #ffffff;
+  color: @red;
+}
+
+#workspaces button:hover,
+#custom-menu:hover,
+#custom-network:hover,
+#custom-cpu:hover,
+#custom-power:hover {
+  background: @selection;
+}
+
+#custom-menu {
+  padding: 0 12px;
+  color: @accent;
 }
 
 #clock {
-  padding: 0 10px;
-  color: #d7e6ef;
+  color: @bright;
+}
+
+#custom-network,
+#custom-cpu {
+  padding: 0 9px;
+}
+
+#custom-network.down {
+  color: @red;
 }
 
 #custom-power {
-  padding: 0 10px;
-  margin: 3px 4px 3px 0;
-  color: #d7e6ef;
-  background: #4a2a30;
+  padding: 0 12px;
 }
 
-#custom-power:hover {
-  background: #9d4d52;
-  color: #ffffff;
+tooltip {
+  background: @background;
+  border: 1px solid @accent;
+}
+
+tooltip label {
+  color: @foreground;
 }
