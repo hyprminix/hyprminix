@@ -12,19 +12,15 @@
 # Root hands over to the desktop user ($HYPRLAND_USER, default "desk", made
 # by the minix-desktop package; member of group operator for /dev/drm0 and
 # /dev/input/event*) when that user exists; HYPRLAND_USER=root keeps root.
-# Logs: /tmp/hyprland-<user>.out, /tmp/swaybg.log and /tmp/waybar.log.
-# Config: ~/.config/hypr/hyprland.conf, written on first start.  The default
-# session includes swaybg (desktop/wallpaper-minix.png) and Waybar (desktop/
-# waybar.json + waybar.css), installed under /usr/pkg/share/minix-desktop.
+# Logs: /tmp/hyprland-<user>.out, /tmp/dbus-<user>.log, /tmp/swaybg.log,
+# /tmp/waybar.log ...
+# Config: ~/.config/hypr/hyprland.conf, written at the first start; it loads
+# the defaults and keys in /usr/pkg/share/minix-desktop/hypr and what
+# hyprminix makes in ~/.config/hyprminix (settings, theme).
 #
-# Keys (MOD = SUPER or ALT; ALT for when the host eats SUPER):
-#   MOD+Return  kitty terminal       MOD+Q        close window
-#   MOD+SHIFT+Return  foot terminal (light, starts at once)
-#   MOD+B       NetSurf browser      MOD+W        web (cog, WPE WebKit)
-#   MOD+F       fullscreen           MOD+V        toggle floating
-#   MOD+arrows  move focus           MOD+1..4     workspace 1..4
-#   MOD+SHIFT+1..4  move window to workspace     MOD+SHIFT+E  exit
-#   MOD+left/right mouse drag: move/resize window
+# Main keys (SUPER+K shows them all): SUPER+Space menu, SUPER+Return
+# terminal, SUPER+SHIFT+B web browser, SUPER+W close window, SUPER+Escape
+# power off, restart, log out.
 SELF=/usr/pkg/bin/start-hyprland
 DUSER=${HYPRLAND_USER:-desk}
 
@@ -38,7 +34,7 @@ enable|disable)
 	echo "hyprland=$v in /etc/rc.conf"
 	exit 0 ;;
 start|stop|status|ctl) ;;
-*)	sed -n '2,24p' $0; exit 1 ;;
+*)	sed -n '2,/^SELF=/p' $0 | sed '$d'; exit 1 ;;
 esac
 
 if [ "$(id -u)" = 0 ] && [ "$DUSER" != root ] && id "$DUSER" > /dev/null 2>&1
@@ -52,9 +48,15 @@ unset LD_LIBRARY_PATH	# would beat the ports' RPATH (base libgcc_s stub)
 ulimit -c 0		# no core files of a crashed compositor
 ME=$(id -un)
 export XDG_RUNTIME_DIR=/tmp/xdg-$ME HOME=${HOME:-/root}
+# The desktop's shell, for programs that start one.
+[ "${SHELL:-/bin/sh}" != /bin/sh ] || [ ! -x /usr/pkg/bin/bash ] || export SHELL=/usr/pkg/bin/bash
+# lazygit and others start $EDITOR; MINIX's profiles say vi.
+[ "${EDITOR:-vi}" != vi ] || [ ! -x /usr/pkg/bin/nvim ] || export EDITOR=nvim
 export LANG=en_US.UTF-8	# foot and friends need a UTF-8 LC_CTYPE
 export WLR_RENDERER_ALLOW_SOFTWARE=1 WLR_DRM_NO_ATOMIC=1 \
 	WLR_DRM_NO_MODIFIERS=1 WLR_DRM_DEVICES=/dev/drm0
+# Our desktop entries (web browsers) come first; they also hide a few.
+export XDG_DATA_DIRS=/usr/pkg/share/minix-desktop:/usr/pkg/share:/usr/share
 LOG=/tmp/hyprland-$ME.out
 CONF=$HOME/.config/hypr/hyprland.conf
 
@@ -85,160 +87,58 @@ for d in /dev/drm0 /dev/input/event0 /dev/input/event1; do
 done
 
 rm -rf $XDG_RUNTIME_DIR; mkdir -m 700 $XDG_RUNTIME_DIR || exit 1
-if [ ! -f $CONF ]; then
-	mkdir -p $(dirname $CONF)
-	{
-	cat <<'CFG'
-# Rendering is software (Mesa llvmpipe).  Rounding, shadows and animations
-# keep 60 fps; blur only costs anything behind translucent windows.
-monitor=,preferred,auto,1
-# The mouse is PS/2 (relative); QEMU turns the host pointer's position
-# into movements.  Without acceleration they map 1:1, and the pointer
-# stays where the host's is (after one trip to a corner).  Comments only
-# at the start of a line: Hyprland 0.22 fails on indented ones.
-input {
-    kb_layout = us
-    follow_mouse = 1
-    accel_profile = flat
-    sensitivity = 0
-}
-general {
-    gaps_in = 4
-    gaps_out = 8
-    border_size = 3
-    col.active_border = rgba(ffcc00ff)
-    col.inactive_border = rgba(404040ff)
-}
-decoration {
-    rounding = 8
-    blur = true
-    blur_size = 6
-    blur_passes = 1
-    drop_shadow = true
-    shadow_range = 12
-    shadow_render_power = 3
-    col.shadow = rgba(00000088)
-}
-animations {
-    enabled = true
-    animation = windows, 1, 4, default, popin 80%
-    animation = fade, 1, 4, default
-    animation = workspaces, 1, 4, default, slide
-}
-misc {
-    disable_hyprland_logo = true
-    disable_splash_rendering = true
-}
-exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1
-exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1
-# The bar's Power button opens this small window (power-menu).
-windowrule = float,^(power-menu)$
-windowrule = center,^(power-menu)$
+
+# The theme's files and the settings (hyprland.conf loads them).
+/usr/pkg/bin/hyprminix prepare || exit 1
+write_conf() {
+	mkdir -p "$(dirname "$1")"
+	cat > "$1" <<'CFG'
+# Your Hyprland configuration.  Upgrades never change this file.
+
+# What you chose in the menu (Super+Space, or `hyprminix set`).
+source = ~/.config/hyprminix/settings.conf
+# HyprMinix's defaults and keys.
+source = /usr/pkg/share/minix-desktop/hypr/default.conf
+# The theme's colors.
+source = ~/.config/hyprminix/current/hypr.conf
+
+# Your own settings: they win over those above.  A line "#: text" before a
+# bind describes it in the list of keys (Super+K).  Comments only at the
+# start of a line.  Examples:
+#
+#: Files in Neovim
+#bind = $mod SHIFT, F, exec, foot nvim .
+#
+#decoration {
+#    rounding = 8
+#}
 CFG
-	for m in SUPER ALT; do
-		cat <<CFG
-bind = $m, Return, exec, /usr/pkg/bin/kitty > /tmp/kitty-$ME.log 2>&1
-bind = $m SHIFT, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1
-bind = $m, B, exec, /usr/pkg/bin/netsurf-fb -f wl > /tmp/netsurf-$ME.log 2>&1
-bind = $m, W, exec, /usr/pkg/bin/web
-bind = $m, Q, killactive,
-bind = $m SHIFT, E, exit,
-bind = $m, F, fullscreen, 0
-bind = $m, V, togglefloating,
-bind = $m, left, movefocus, l
-bind = $m, right, movefocus, r
-bind = $m, up, movefocus, u
-bind = $m, down, movefocus, d
-bindm = $m, mouse:272, movewindow
-bindm = $m, mouse:273, resizewindow
-CFG
-		for n in 1 2 3 4; do
-			echo "bind = $m, $n, workspace, $n"
-			echo "bind = $m SHIFT, $n, movetoworkspace, $n"
-		done
-	done
-	} > $CONF
-	echo "wrote default config $CONF"
-else
-	# Upgrade the previous bundled wallpaper without changing custom paths.
-	if grep -q '^exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper[.]png -m fill' "$CONF"; then
-		sed 's@^exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper[.]png -m fill@exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill@' "$CONF" > "$CONF.new" &&
-		    mv "$CONF.new" "$CONF"
-	fi
-	# Upgrade configurations written for softpipe (effects all off) to the
-	# llvmpipe defaults above; edited decoration/animations blocks stay.
-	if grep -q '^# Software rendering (Mesa softpipe): keep animations' "$CONF"; then
-		awk '
-		/^# Software rendering \(Mesa softpipe\)/ {
-			print "# Rendering is software (Mesa llvmpipe).  Rounding, shadows and animations"
-			print "# keep 60 fps; blur only costs anything behind translucent windows."
-			getline; next
-		}
-		/^decoration \{$/ { blk = "d"; buf = $0 "\n"; next }
-		/^animations \{$/ { blk = "a"; buf = $0 "\n"; next }
-		blk != "" {
-			buf = buf $0 "\n"
-			if ($0 != "}") next
-			if (blk == "d" && buf == "decoration {\n    rounding = 0\n    blur = false\n    drop_shadow = false\n}\n")
-				printf "decoration {\n    rounding = 8\n    blur = true\n    blur_size = 6\n    blur_passes = 1\n    drop_shadow = true\n    shadow_range = 12\n    shadow_render_power = 3\n    col.shadow = rgba(00000088)\n}\n"
-			else if (blk == "a" && buf == "animations {\n    enabled = false\n}\n")
-				printf "animations {\n    enabled = true\n    animation = windows, 1, 4, default, popin 80%%\n    animation = fade, 1, 4, default\n    animation = workspaces, 1, 4, default, slide\n}\n"
-			else
-				printf "%s", buf
-			blk = ""; next
-		}
-		{ print }' "$CONF" > "$CONF.new" && mv "$CONF.new" "$CONF"
-	fi
-	# Upgrade the bundled input block (pointer acceleration on, so the
-	# pointer drifted from the host's under QEMU) to the one above; an
-	# edited block stays.
-	if grep -q '^input {$' "$CONF" && ! grep -q 'accel_profile' "$CONF"; then
-		awk '
-		/^input \{$/ { blk = 1; buf = $0 "\n"; next }
-		blk {
-			buf = buf $0 "\n"
-			if ($0 != "}") next
-			if (buf == "input {\n    kb_layout = us\n    follow_mouse = 1\n}\n")
-				printf "# The mouse is PS/2 (relative): no acceleration, so it maps 1:1\n# to the host pointer under QEMU.\ninput {\n    kb_layout = us\n    follow_mouse = 1\n    accel_profile = flat\n    sensitivity = 0\n}\n"
-			else
-				printf "%s", buf
-			blk = 0; next
-		}
-		{ print }' "$CONF" > "$CONF.new" && mv "$CONF.new" "$CONF"
-	fi
-	# Upgrade configurations created before the desktop shell was added.
-	grep -q '^exec-once = /usr/pkg/bin/swaybg ' $CONF ||
-	    echo 'exec-once = /usr/pkg/bin/swaybg -i /usr/pkg/share/minix-desktop/wallpaper-minix.png -m fill > /tmp/swaybg.log 2>&1' >> $CONF
-	grep -q '^exec-once = /usr/pkg/bin/waybar ' $CONF ||
-	    echo 'exec-once = /usr/pkg/bin/waybar -c /usr/pkg/share/minix-desktop/waybar.json -s /usr/pkg/share/minix-desktop/waybar.css > /tmp/waybar.log 2>&1' >> $CONF
-	# ... and before the web browser: MOD+W, where MOD+B is still the
-	# bundled NetSurf binding and W is free.
-	for m in SUPER ALT; do
-		grep -q "^bind = $m, B, exec, /usr/pkg/bin/netsurf-fb " $CONF &&
-		    ! grep -q "^bind = $m, W," $CONF &&
-		    echo "bind = $m, W, exec, /usr/pkg/bin/web" >> $CONF
-	done
-	# ... and before kitty was the terminal: the bundled foot binding of
-	# MOD+Return becomes kitty, foot moves to MOD+SHIFT+Return (when free).
-	for m in SUPER ALT; do
-		if grep -q "^bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-\$ME.log 2>&1\$" $CONF ||
-		    grep -q "^bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1\$" $CONF; then
-			sed "s@^bind = $m, Return, exec, /usr/pkg/bin/foot > /tmp/foot-.*\$@bind = $m, Return, exec, /usr/pkg/bin/kitty > /tmp/kitty-$ME.log 2>\&1@" $CONF > $CONF.new &&
-			    mv $CONF.new $CONF
-			grep -q "^bind = $m SHIFT, Return," $CONF ||
-			    echo "bind = $m SHIFT, Return, exec, /usr/pkg/bin/foot > /tmp/foot-$ME.log 2>&1" >> $CONF
-		fi
-	done
-	# ... and before the bar's Power button: float its window.
-	grep -q '^windowrule = float,^(power-menu)\$' $CONF || {
-		echo 'windowrule = float,^(power-menu)$'
-		echo 'windowrule = center,^(power-menu)$'
-	} >> $CONF
+}
+if [ ! -f "$CONF" ]; then
+	write_conf "$CONF"
+	echo "wrote $CONF"
+elif ! grep -q 'minix-desktop/hypr/default[.]conf' "$CONF"; then
+	# From before minix-desktop 2.0, when this file held everything.  As it
+	# was written then: replace it.  Changed: it stays in use, without the
+	# menu's keys and the themes, and the new one goes beside it.
+	case "$(cksum < "$CONF" | awk '{ print $1, $2 }')" in
+	"2202131130 3252")
+		mv "$CONF" "$CONF.old"; write_conf "$CONF"
+		echo "replaced $CONF (the old one: $CONF.old)" ;;
+	*)	write_conf "$CONF.new"
+		echo "$CONF is your own and stays as it is; for the menu, themes"
+		echo "and new keys, move your changes to the end of $CONF.new" ;;
+	esac
 fi
 
 flags=; [ "$(id -u)" = 0 ] && flags=--i-am-really-stupid
 cd $HOME
-/usr/pkg/bin/Hyprland $flags -c $CONF > $LOG 2>&1 < /dev/null &
+# The session's message bus, for notifications; it ends with the session.
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+/usr/pkg/bin/dbus-daemon --session --nofork --nopidfile --nosyslog \
+    --address=$DBUS_SESSION_BUS_ADDRESS > /tmp/dbus-$ME.log 2>&1 < /dev/null &
+B=$!
+(/usr/pkg/bin/Hyprland $flags -c $CONF; kill $B) > $LOG 2>&1 < /dev/null &
 H=$!
 i=0
 while ! ls $XDG_RUNTIME_DIR 2>/dev/null | grep -q '^wayland-[0-9]*$' &&
@@ -246,7 +146,7 @@ while ! ls $XDG_RUNTIME_DIR 2>/dev/null | grep -q '^wayland-[0-9]*$' &&
 	sleep 1; i=$((i+1))
 done
 if kill -0 $H 2>/dev/null; then
-	echo "Hyprland running as $ME (pid $H, log $LOG). SUPER/ALT+Return opens foot."
+	echo "Hyprland running as $ME (log $LOG). SUPER+Space opens the menu."
 	echo "hyprctl: start-hyprland ctl clients"
 else
 	echo "Hyprland exited; last log lines:"; tail -30 $LOG; exit 1

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Activity
+GenericName=Running Programs
+Exec=/usr/pkg/bin/hyprminix open activity
+Icon=hyprminix-activity
+Categories=System;Monitor;

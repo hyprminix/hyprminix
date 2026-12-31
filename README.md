@@ -13,7 +13,7 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.9, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.10, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
@@ -35,9 +35,9 @@ with KVM.
 **1. Download and unpack the image** (about 250 MB; 2.1 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.9-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.9/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.9/$V.xz.sha256
+V=hyprminix-4.0.10-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.10/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.10/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -49,7 +49,7 @@ qemu-system-x86_64 -machine pc -accel kvm -cpu max \
     -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.9-amd64.img,format=raw
+    -drive file=hyprminix-4.0.10-amd64.img,format=raw
 ```
 
 At the first start, the system asks for a password for `root`, the
@@ -70,36 +70,73 @@ for KVM on AMD processors, where it makes several CPUs work together
 faster; leave it out with another `-accel`.
 
 Click into the QEMU window to give it the mouse; **Ctrl+Alt+G** releases
-it. If your host takes the Super (Windows) key, use **Alt** instead.
+it. If your host takes the Super (Windows) key for itself, click the menu
+button at the left of the bar and choose *Setup*, *Use Alt instead of
+Super for shortcuts*.
 
-**3. Use it:**
+**3. Use it:** at the first start a window shows the first steps: the most
+important keys, keyboard layout, theme, a password of your own, updates.
 
 | Keys | Action |
 |---|---|
-| Super/Alt + Return | terminal (kitty) |
-| Super/Alt + Shift + Return | lighter terminal (foot) |
-| Super/Alt + W | web browser (cog, WPE WebKit); Ctrl+L address, Ctrl+W close |
-| Super/Alt + B | NetSurf browser |
-| Super/Alt + Q | close the window |
-| Super/Alt + F / V | fullscreen / floating |
-| Super/Alt + arrows | move focus |
-| Super/Alt + 1..4, + Shift + 1..4 | switch workspace, move window there |
-| Super/Alt + mouse drag | move (left) / resize (right) a window |
-| Super/Alt + Shift + E | leave Hyprland |
+| Super + Space | the menu: programs, screenshots, clipboard, appearance, setup, software, help, power |
+| Super + K | all the keys (type to search) |
+| Super + Return | terminal (kitty); + Alt: a lighter one (foot) |
+| Super + Shift + B | web browser (cog, WPE WebKit); Ctrl+L address |
+| Super + Shift + N | editor (Neovim) |
+| Super + Shift + G / T | git (lazygit) / processes and load (btop) |
+| Super + W | close the window |
+| Super + F / T | full screen / floating |
+| Super + arrows | move focus; + Shift: move the window |
+| Super + 1..0 | workspace 1 to 10; + Shift: move the window there |
+| Super + mouse drag | move (left button) / resize (right button) a window |
+| Super + Ctrl + T | theme: nine, for the desktop, the terminals, btop and Neovim together |
+| Super + Ctrl + L | lock the screen |
+| Print, or Super + Shift + S | screenshot: draw a region or click a window; Ctrl + Print: the screen |
+| Super + Ctrl + V | texts copied before, to copy one again |
+| Super + , | dismiss a notification; + Shift: all of them |
+| Super + Escape | lock, log out, restart, power off |
 
-The **Power** button at the right of the top bar powers off, restarts or
-ends the session (it asks first). In the terminal you are the user
-`desk`. `su` makes you root (it asks for the password you chose). Install
-more software with `mpkg`, from signed packages on GitHub (the network
-comes up by DHCP at boot):
+The keys follow those of [Omarchy](https://omarchy.org). `hyprminix help`
+lists what the menu does as commands. Your own settings go into
+`~/.config/hypr/hyprland.conf`, own themes into
+`~/.config/hyprminix/themes/`; upgrades leave both alone.
+
+The terminals run `bash` with a prompt that shows the git branch (starship):
+
+| In the terminal | Action |
+|---|---|
+| Ctrl + R | search the commands typed before |
+| Ctrl + T / Alt + C | find a file for the command / a directory to go to |
+| `cd part` | also goes to a directory you were in before, by a part of its name |
+| `ls`, `lt`, `lsa` | files; as a tree; with the hidden ones (eza) |
+| `ff`, `rg text`, `fd name` | find a file with a preview; search in files; find by name |
+| `n`, `bat file`, `btop`, `lazygit` | edit; show with colors; processes; git |
+
+`hyprminix show tools` shows this list. Neovim comes with the keys of
+LazyVim, Omarchy's set-up: press Space and wait, and it shows the commands.
+Everything is in the packages; it downloads nothing. Your own additions go
+into `~/.bashrc` and `~/.config/nvim/init.lua`. MINIX has no job control:
+Ctrl + Z, `fg` and `bg` do nothing.
+
+The screen locks by itself after five minutes without a key or the mouse
+(*Setup*, *Lock when idle* changes that). The password chosen at the first
+start unlocks it, or that of the user `desk` if you give them one (as root:
+`passwd desk`). Screenshots go into the clipboard and into `~/Pictures`.
+What you copied before is kept until you log out.
+
+In the terminal you are the user `desk`. `su` makes you root (it asks for
+the password you chose). Install more software from the menu or with
+`mpkg`, from signed packages on GitHub (the network comes up by DHCP at
+boot):
 
 ```sh
 su                       # root
 mpkg search editor       # what is there
-mpkg install neovim kitty ripgrep python
+mpkg install vim tig links python
 mpkg upgrade             # newer versions of what is installed
 mpkg help
-poweroff                 # shut down (or the Power button)
+poweroff                 # shut down (or Super + Escape)
 ```
 
 The image file is the system's disk: changes stay. Add `,snapshot=on` to
@@ -115,12 +152,16 @@ console back, `start-hyprland disable` keeps it from starting at boot.
 
 ## What you get
 
-- **Desktop:** Hyprland 0.22 on wlroots, with Waybar, swaybg, rounded
-  corners, shadows, blur and animations through Mesa 24's llvmpipe
-  (software OpenGL with an LLVM JIT). Weston 14 is also available.
+- **Desktop:** Hyprland 0.22 on wlroots, with Waybar, a menu for
+  everything (fuzzel), nine themes, keyboard layouts, animations, a lock
+  screen, screenshots, clipboard history, notifications and a first-steps
+  window,
+  through Mesa 24's llvmpipe (software OpenGL with an LLVM JIT). Weston 14
+  is also available.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
-  NetSurf web browsers, links; git, tig, lazygit, curl, vim, neovim,
-  ripgrep, fd, Python 3.
+  NetSurf web browsers, links; Neovim, set up with
+  highlighting, a file picker and git; bash with starship, fzf, zoxide,
+  eza, bat and btop; git, tig, lazygit, curl, vim, ripgrep, fd, Python 3.
 - **Languages:** gcc 13 (C, C++20) cross toolchain; Rust (target
   `x86_64-unknown-minix`, std); Go (`GOOS=minix`). Programs in all three
   run on MINIX.
@@ -183,8 +224,9 @@ The gates boot the desktop image headless (minix's
 captures:
 
 ```sh
-./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, web, Power, disable
+./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps
 ```
 
 Logs and screen captures are `tests/last-*`.
@@ -204,7 +246,7 @@ port needs an entry in `security/components.toml`.
 
 | Path | Contents |
 |---|---|
-| `desktop/` | the session: `start-hyprland`, the default Hyprland configuration, Waybar, wallpapers, the web start page, the Power menu, `/etc/rc.d/hyprland` |
+| `desktop/` | the session: `start-hyprland`, `hyprminix` (menu, themes, settings), Hyprland's defaults and keys, themes, Waybar, the web start page, `/etc/rc.d/hyprland` |
 | `packages/` | recipes for minix-ports' `build-port.sh` (`minix-desktop.sh`), with `descr/` and `scripts/` (install scripts) |
 | `branding/brand.sh` | the name where users see it: boot menu, `/etc/os-release`, login banner, motd |
 | `build-os.sh` | the branded base image |

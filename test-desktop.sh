@@ -6,7 +6,8 @@
 #     `start-hyprland` runs Hyprland as the unprivileged user "desk",
 #     SUPER+Return opens foot (UTF-8 locale), typed text runs in its shell,
 #     a crashing client leaves no core file (needs RLIMIT_CORE in PM, OS
-#     change 44), SUPER+W opens the web browser (cog): typed address,
+#     change 44), the menu (SUPER+Space) changes the theme, the settings
+#     work, SUPER+SHIFT+B opens the web browser (cog): typed address,
 #     Ctrl+L, back, close; status/ctl/stop work (tests/desktop/desktop.sh
 #     session);
 #  2. after `start-hyprland disable` the next boot comes up without it,
@@ -36,6 +37,7 @@ case "$ARCH" in
 		SHOT2="$HERE/tests/last-desktop-boot.ppm"
 		SHOTW="$HERE/tests/last-desktop-web.ppm"
 		SHOTP="$HERE/tests/last-desktop-power.ppm"
+		SHOTT="$HERE/tests/last-desktop-theme.ppm"
 		MEM=${MEM:-768}
 		;;
 	amd64)
@@ -47,6 +49,7 @@ case "$ARCH" in
 		SHOT2="$HERE/tests/last-desktop-boot-amd64.ppm"
 		SHOTW="$HERE/tests/last-desktop-web-amd64.ppm"
 		SHOTP="$HERE/tests/last-desktop-power-amd64.ppm"
+		SHOTT="$HERE/tests/last-desktop-theme-amd64.ppm"
 		MEM=${MEM:-1024}
 		;;
 	*) echo "test-desktop: unsupported ARCH=$ARCH" >&2; exit 1 ;;
@@ -56,19 +59,24 @@ esac
 rm -rf "$WORK"; mkdir -p "$WORK/payload/scripts"
 cp "$HERE/tests/desktop/"*.sh "$WORK/payload/scripts/"
 [ -z "${EXTRA_PAYLOAD:-}" ] || cp -a "$EXTRA_PAYLOAD/." "$WORK/payload/"
-rm -f "$SHOT" "$SHOT2" "$SHOTW" "$SHOTP" "$LOG"
+rm -f "$SHOT" "$SHOT2" "$SHOTW" "$SHOTP" "$SHOTT" "$LOG"
 TYPE="sendkey t; sendkey o; sendkey u; sendkey c; sendkey h; sendkey spc"
 TYPE="$TYPE; sendkey slash; sendkey t; sendkey m; sendkey p; sendkey slash"
 TYPE="$TYPE; sendkey d; sendkey e; sendkey s; sendkey k; sendkey o; sendkey k"
 TYPE="$TYPE; sendkey ret"
 TYPEF=$(echo "$TYPE" | sed 's/sendkey d; sendkey e; sendkey s; sendkey k/sendkey f; sendkey o; sendkey o; sendkey t/')
 # The bar's Power button: pointer into the top right corner (flat
-# acceleration: QEMU's movements map 1:1, the corner clamps), then 30
-# pixels left and 16 down onto the button; click.
-POWER="mouse_move 800 -800; mouse_move 800 -800; mouse_move -30 16"
+# acceleration: QEMU's movements map 1:1, the corner clamps), then 16
+# pixels left and 14 down onto the button; click.
+POWER="mouse_move 800 -800; mouse_move 800 -800; mouse_move -16 14"
 POWER="$POWER; mouse_button 1; mouse_button 0"
 WEB="sendkey slash; sendkey e; sendkey t; sendkey c; sendkey slash"
 WEB="$WEB; sendkey m; sendkey o; sendkey t; sendkey d; sendkey ret"
+# "appear", Return, "theme", Return, "tokyo", Return
+MENU=
+for k in a p p e a r ret . t h e m e ret . t o k y o ret; do
+	MENU="$MENU${MENU:+; }$([ $k = . ] && echo wait 1500 || echo sendkey $k)"
+done
 rc=0
 boot() {	# <log suffix> <image> <harness args...>
 	l=$1 i=$2; shift 2
@@ -82,12 +90,15 @@ boot() {	# <log suffix> <image> <harness args...>
 boot session "$IMG" \
 	--input "openterm=sendkey meta_l-ret" --input "typecmd=$TYPE" \
 	--input "shot=screendump $SHOT" --input "shot2=screendump $SHOT2" \
-	--input "openfoot=sendkey meta_l-shift-ret" --input "typefoot=$TYPEF" \
+	--input "openfoot=sendkey meta_l-alt-ret" --input "typefoot=$TYPEF" \
 	--input "power=$POWER" --input "shotpower=screendump $SHOTP" \
-	--input "cancel=sendkey c" \
-	--input "openweb=sendkey meta_l-w" --input "typeweb=$WEB" \
+	--input "menu=sendkey meta_l-spc" --input "menutheme=$MENU" \
+	--input "shottheme=screendump $SHOTT" \
+	--input "cancel=sendkey esc" --input "keys=sendkey meta_l-k" \
+	--input "altkey=sendkey alt-3" \
+	--input "openweb=sendkey meta_l-shift-b" --input "typeweb=$WEB" \
 	--input "ctrll=sendkey ctrl-l" --input "back=sendkey ctrl-bracket_left" \
-	--input "closeweb=sendkey ctrl-w" --input "shotweb=screendump $SHOTW" \
+	--input "closeweb=sendkey meta_l-w" --input "shotweb=screendump $SHOTW" \
 	--cmd "${PRESESSION:-true}" \
 	--cmd 'sh /mnt/scripts/desktop.sh session' --expect DESKTOP-SESSION-OK
 
@@ -98,23 +109,32 @@ boot disabled "$WORK/disabled.img" \
 	--cmd 'sh /mnt/scripts/desktop.sh disabled' --expect DESKTOP-DISABLED-OK
 rm -f "$WORK/disabled.img"
 grep -a '^DESKTOP' "$LOG" | tr -d '\r'
+# share <file> <rrggbb>: per mille of the picture's pixels in that color.
+share() {
+	[ -f "$1" ] || { echo 0; return; }
+	python3 - "$1" "$2" <<'PY'
+import sys
+# Not split(): the first pixels may look like white space.
+magic, dims, maxval, px = open(sys.argv[1], 'rb').read().split(b'\n', 3)
+w, h = map(int, dims.split())
+c = bytes.fromhex(sys.argv[2])
+n = sum(1 for i in range(0, w * h * 3, 3)
+        if all(abs(px[i + k] - c[k]) < 5 for k in range(3)))
+print(1000 * n // (w * h))
+PY
+}
+drawn() {	# <what> <file> <rrggbb> <min> <max>
+	s=$(share "$2" "$3")
+	if [ "$s" -ge "$4" ] && [ "$s" -le "$5" ]; then echo "DESKTOP: ok   $1: $s per mille"
+	else echo "DESKTOP: FAIL $1: $s per mille (want $4..$5)"; rc=1; fi
+}
+# The border of the active window and the terminals' background, before and
+# after the theme was changed in the menu.
+drawn "border, theme hyprminix" "$SHOT" 38c6e6 3 30
+drawn "border, theme tokyo-night" "$SHOTT" 7aa2f7 3 30
+drawn "terminals, theme tokyo-night" "$SHOTT" 1a1b26 500 980
 # The web screendump (after Ctrl+L): the start page's background fills
 # the browser's tile, a quarter of the screen (beside kitty and foot).
 # A view that stopped drawing is white.
-if [ -f "$SHOTW" ]; then
-	s=$(python3 - "$SHOTW" <<'PY'
-import sys
-d = open(sys.argv[1], 'rb').read()
-p = d.split(None, 4)            # P6 w h max data
-w, h, px = int(p[1]), int(p[2]), p[4]
-n = sum(1 for i in range(0, w * h * 3, 3 * 7)
-        if abs(px[i] - 0x1d) < 5 and abs(px[i+1] - 0x23) < 5 and abs(px[i+2] - 0x30) < 5)
-print(int(100 * n * 7 / (w * h)))
-PY
-)
-	if [ "$s" -ge 12 ] && [ "$s" -le 60 ]; then echo "DESKTOP: ok   web start page drawn: $s%"
-	else echo "DESKTOP: FAIL web start page drawn: $s% (want 12..60%)"; rc=1; fi
-else
-	echo "DESKTOP: FAIL web: no screendump"; rc=1
-fi
+drawn "web start page" "$SHOTW" 1d2330 120 600
 exit $rc

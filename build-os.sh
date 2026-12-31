@@ -21,7 +21,8 @@ mkdir -p "$OUT"
 only=0; [ "${1:-}" = image ] && only=1
 cd "$MINIX_DIR"
 set -- ARCH=$ARCH OBJ=../obj.docker.$ARCH JOBS=$JOBS CREATE_IMAGE_ONLY=$only \
-    DISTRO_HOOK="$HERE/branding/brand.sh" IMG="$OUT/hyprminix-base.img"
+    DISTRO_HOOK="$HERE/branding/brand.sh" IMG="$OUT/hyprminix-base.img" \
+    USR_SIZE=${USR_SIZE:-$((2560 * 1048576))}	# the desktop fills 1.5 GB of it
 # A tooldir already built: use it (build.sh -T).  Its name has the host's
 # uname -r, so build.sh would otherwise build all tools again after a
 # host kernel update.

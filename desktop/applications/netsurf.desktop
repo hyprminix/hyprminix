@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=NetSurf
+GenericName=Light Web Browser
+Exec=/usr/pkg/bin/hyprminix open netsurf
+Icon=hyprminix-netsurf
+Categories=Network;WebBrowser;

@@ -1,0 +1,871 @@
+#!/bin/sh
+# hyprminix - the desktop's menu, themes and settings (package
+# minix-desktop: /usr/pkg/bin/hyprminix).  Run it as the desktop user;
+# `hyprminix help` lists the commands.
+#
+# Files, in ~/.config/hyprminix (H):
+#   settings            what was chosen, "name value" lines (see defaults)
+#   settings.conf       the same for Hyprland, made from it
+#   current/            the theme's configuration files, made from its
+#                       colors and the templates; current/wallpaper
+#   themes/, templates/ your own, used before those in share/minix-desktop:
+#                       a theme is a directory with a file "colors" and
+#                       pictures 1.png, 2.png ...
+#   waybar.json, waybar.css   your own bar, instead of the package's
+PKG=/usr/pkg
+D=$PKG/share/minix-desktop
+SELF=$PKG/bin/hyprminix
+H=${XDG_CONFIG_HOME:-$HOME/.config}/hyprminix
+C=$H/current
+PATH=$PATH:$PKG/bin:/sbin:/usr/sbin
+unset LD_LIBRARY_PATH	# would beat the ports' RPATH
+
+usage() {
+	cat <<'EOT'
+hyprminix - the HyprMinix desktop
+  menu [apps|screenshot|appearance|theme|setup|software|learn|system]
+                              the menu (Super+Space), or a part of it
+  keys                        the keys (Super+K); Return runs the chosen one
+  theme                       the theme in use
+  theme list | next | NAME    all themes, change it
+  background [next|NUMBER]    the theme's wallpapers
+  set                         the settings
+  set keyboard LAYOUT         keyboard layout: us, gb, de, fr ...
+  set mod super|alt           the key for the desktop's shortcuts
+  set resolution WxH|auto     screen size, such as 1280x800
+  set lock MINUTES|never      lock the screen when nobody uses the computer
+  toggle animations|gaps|notifications|lock
+                              on or off
+  bar [toggle]                show or hide the bar
+  lock                        lock the screen
+  screenshot [region|window|screen]
+                              a picture of it: into the clipboard and into
+                              ~/Pictures (region: draw one, or click a window)
+  clipboard [clear]           what was copied before, to copy it again
+  notifications [dismiss|dismiss-all]
+  open terminal|foot|browser|netsurf|editor|activity|git
+  show about|network|settings|tools
+                              a small window with information
+  welcome                     the first steps
+  close-all                   close all windows
+EOT
+}
+
+die() { echo "hyprminix: $*" >&2; exit 1; }
+
+# --- settings --------------------------------------------------------------
+
+defaults() {
+	cat <<'EOT'
+theme hyprminix
+background 1
+keyboard us
+mod super
+resolution auto
+animations on
+gaps on
+notifications on
+lock 5
+EOT
+}
+get() {	# <name>
+	{ cat "$H/settings" 2> /dev/null; defaults; } |
+	    awk -v n="$1" '$1 == n { print $2; exit }'
+}
+put() {	# <name> <value>
+	mkdir -p "$H" || exit 1
+	{ [ ! -f "$H/settings" ] || awk -v n="$1" '$1 != n' "$H/settings"
+	  echo "$1 $2"; } > "$H/settings.new" && mv "$H/settings.new" "$H/settings"
+}
+
+# Keyboard layouts without Latin letters.
+NONLATIN=" af am ara bd bg bt by dz et ge gr il in iq ir kg kh kz la lk mk mm mn mv np pk rs ru sy th tj ua "
+
+# Hyprland reads this before its defaults: the variables of keys.conf.
+write_settings() {
+	mod=SUPER var=ALT cycle=ALT
+	[ "$(get mod)" = alt ] && mod=ALT var="CTRL SHIFT" cycle=SUPER
+	mode=$(get resolution); [ "$mode" = auto ] && mode=preferred
+	anim=0; [ "$(get animations)" = on ] && anim=1
+	in=0 out=0; [ "$(get gaps)" = on ] && in=5 out=10
+	layout=$(get keyboard) variant=
+	case $layout in *:*) variant=${layout#*:} layout=${layout%%:*} ;; esac
+	# The shortcuts need Latin letters: "us" as well, both Shift keys switch.
+	options=
+	case $NONLATIN in
+	*" $layout "*) layout="us,$layout" variant=",$variant" options=grp:shifts_toggle ;;
+	esac
+	mkdir -p "$H" || exit 1
+	cat > "$H/settings.conf.new" <<EOT
+# Made by hyprminix from "settings" (hyprminix set, or the menu).
+\$mod = $mod
+\$var = $var
+\$cycle = $cycle
+monitor=,$mode,auto,1
+input {
+    kb_layout = $layout
+    kb_variant = $variant
+    kb_options = $options
+}
+animations {
+    enabled = $anim
+}
+general {
+    gaps_in = $in
+    gaps_out = $out
+}
+EOT
+	mv "$H/settings.conf.new" "$H/settings.conf"
+}
+
+# --- the running session ---------------------------------------------------
+
+ctl() {
+	if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+		$PKG/bin/hyprctl "$@"
+	else
+		$PKG/bin/start-hyprland ctl "$@"
+	fi
+}
+running() { ps -axo pid,command | awk -v p="$PKG/bin/$1" '$2 == p { print $1 }'; }
+session() { [ -n "$(running Hyprland)" ]; }
+own() { if [ -f "$H/$1" ]; then echo "$H/$1"; else echo "$2"; fi; }
+
+# From the session: a child of Hyprland, wherever this was called.
+start_bar() {
+	ctl dispatch exec "$PKG/bin/waybar -c $(own waybar.json $D/waybar.json) -s $(own waybar.css $C/waybar.css) > /tmp/waybar.log 2>&1" > /dev/null
+}
+start_wallpaper() {
+	old=$(running swaybg)
+	ctl dispatch exec "$PKG/bin/swaybg -i $C/wallpaper -m fill > /tmp/swaybg.log 2>&1" > /dev/null
+	# The new one first: no flash of an empty background.
+	[ -z "$old" ] || { sleep 1; kill $old 2> /dev/null; }
+}
+
+# Locks the screen when nobody touched keyboard and mouse for a while.
+start_idle() {
+	for p in $(running swayidle); do kill $p; done
+	m=$(get lock)
+	[ "$m" = never ] || ctl dispatch exec "$PKG/bin/swayidle timeout $((m * 60)) '$SELF lock' > /tmp/swayidle-$(id -un).log 2>&1" > /dev/null
+}
+start_notifications() {
+	for p in $(running fnott); do kill $p; done
+	n=0	# the new one needs the old one's name on the bus
+	while [ -n "$(running fnott)" ] && [ $n -lt 20 ]; do sleep 0.1; n=$((n + 1)); done
+	ctl dispatch exec "$PKG/bin/fnott -s -l never > /tmp/fnott-$(id -un).log 2>&1" > /dev/null
+	[ "$(get notifications)" = on ] || ctl dispatch exec "sh -c 'sleep 1; $PKG/bin/fnottctl pause'" > /dev/null
+}
+# Remembers what is copied, until the session ends.
+start_clipboard() {
+	[ -n "$(running wl-paste)" ] ||
+	    ctl dispatch exec "$PKG/bin/wl-paste --type text --watch $SELF clipboard store > /tmp/wl-paste-$(id -un).log 2>&1" > /dev/null
+}
+notify() {	# <title> [text] [options]
+	t=$1 b=${2:-}; shift; [ $# = 0 ] || shift
+	$PKG/bin/fyi -a HyprMinix "$@" -- "$t" "$b" > /dev/null 2>&1 &
+}
+
+# --- themes ----------------------------------------------------------------
+
+theme_dir() {
+	for d in "$H/themes/$1" "$D/themes/$1"; do
+		[ -f "$d/colors" ] && { echo "$d"; return; }
+	done
+	return 1
+}
+themes() {
+	for d in "$D"/themes/* "$H"/themes/*; do
+		[ -f "$d/colors" ] && echo "${d##*/}"
+	done | sort -u
+}
+title() { echo "$1" | awk -F- '{ for (i = 1; i <= NF; i++) printf "%s%s", toupper(substr($i, 1, 1)) substr($i, 2), (i < NF ? " " : "\n") }'; }
+
+# The theme's files, each written beside the old one and renamed: Hyprland
+# reads current/hypr.conf again as soon as it changes.
+make_theme() {
+	t=$(theme_dir "$1") || die "no theme $1 (hyprminix theme list)"
+	mkdir -p "$C" || exit 1
+	set --
+	for f in "$D"/templates/* "$H"/templates/*; do
+		[ -f "$f" ] && set -- "$@" "$f"
+	done
+	awk -v out="$C" '
+	FNR == NR {
+		if ($1 != "" && $1 !~ /^#/) {
+			v[$1] = $2; s = $2; sub(/^#/, "", s); v[$1 "_strip"] = s
+		}
+		next
+	}
+	FNR == 1 {
+		if (o != "") close(o)
+		n = split(FILENAME, p, "/"); o = out "/" p[n] ".new"
+		printf "" > o
+	}
+	{
+		while (match($0, /[{][{][a-z_]+[}][}]/)) {
+			k = substr($0, RSTART + 2, RLENGTH - 4)
+			$0 = substr($0, 1, RSTART - 1) v[k] substr($0, RSTART + RLENGTH)
+		}
+		print > o
+	}' "$t/colors" "$@" || exit 1
+	for f; do mv "$C/${f##*/}.new" "$C/${f##*/}"; done
+	link_wallpaper "$t"
+}
+wallpapers() {	# <theme dir>: their number
+	n=0
+	while [ -f "$1/$((n + 1)).png" ]; do n=$((n + 1)); done
+	echo $n
+}
+link_wallpaper() {	# <theme dir>
+	b=$(get background)
+	[ -f "$1/$b.png" ] || { b=1; put background 1; }
+	rm -f "$C/wallpaper"; ln -s "$1/$b.png" "$C/wallpaper"
+}
+# Open programs: Hyprland by itself, the bar, kitty and Neovim by a signal,
+# foot (and what else draws on a terminal of this user) by escape sequences.
+apply_theme() {
+	session || return 0
+	ctl reload > /dev/null
+	start_wallpaper
+	for p in $(running waybar); do kill -USR2 $p; done
+	start_notifications
+	for p in $(running kitty); do kill -USR1 $p; done
+	for p in $(running btop); do kill -USR2 $p; done
+	# Vim looks itself: see templates/colors.vim.
+	for p in $(ps -axo user,pid,command | awk -v u="$(id -un)" '
+	    $1 == u && $3 ~ /(^|\/)nvim$/ { print $2 }'); do
+		kill -USR1 $p
+	done
+	seq=$(awk '{ printf "\033]%s\033\\", $0 }' "$C/osc")
+	for t in $(ps -axo user,tty,command | awk -v u="$(id -un)" '
+	    $1 == u && $2 != "?" && $2 !~ /^(console|tty0|ttyc)/ { print $2 }' | sort -u); do
+		for f in /dev/$t /dev/pts/$t; do
+			[ -c $f ] && [ -w $f ] && printf '%s' "$seq" > $f
+		done
+	done 2> /dev/null
+}
+set_theme() {
+	theme_dir "$1" > /dev/null || die "no theme $1 (hyprminix theme list)"
+	[ "$(get theme)" = "$1" ] || put background 1
+	put theme "$1"
+	make_theme "$1"
+	apply_theme
+}
+after() {	# <word> <words...>: the one after it, the first after the last
+	x=$1; shift; first=$1
+	while [ $# -gt 0 ]; do
+		[ "$1" = "$x" ] && { echo "${2:-$first}"; return; }
+		shift
+	done
+	echo "$first"
+}
+
+# --- menus -----------------------------------------------------------------
+
+# pick <prompt> [fuzzel options]: lines "icon|text|command" on stdin; prints
+# the chosen command.
+pick() {
+	pr=$1; shift
+	$PKG/bin/fuzzel --config "$C/fuzzel.ini" --dmenu --only-match \
+	    --nth-delimiter='|' --with-nth='{1}  {2}' --match-nth=2 \
+	    --accept-nth=3 --prompt "$pr" "$@" 2> /tmp/fuzzel-$(id -un).log
+}
+mark() { [ "$1" = "$2" ] && echo "  ✓"; }
+
+items() {
+	case $1 in
+	root) cat <<'EOT'
+󰀻|Programs|menu apps
+󰄄|Screenshot|menu screenshot
+󰅍|Clipboard|clipboard
+󰏘|Appearance|menu appearance
+󰒓|Setup|menu setup
+󰏗|Software|menu software
+󰧑|Learn|menu learn
+󰐥|System|menu system
+EOT
+		;;
+	screenshot) cat <<EOT
+󰩭|Region or window|$SELF screenshot region
+󰖲|This window|$SELF screenshot window
+󰍹|Whole screen|$SELF screenshot screen
+EOT
+		;;
+	appearance) cat <<EOT
+󰸌|Theme|menu theme
+󰸉|Next wallpaper|$SELF background next
+󰍜|Bar on or off|$SELF bar toggle
+󰕴|Gaps between windows: $(get gaps)|$SELF toggle gaps
+󰗘|Animations: $(get animations)|$SELF toggle animations
+EOT
+		;;
+	theme)	now=$(get theme)
+		for t in $(themes); do
+			echo "󰸌|$(title $t)$(mark $t $now)|$SELF theme $t"
+		done ;;
+	setup)
+		other="Alt instead of Super"; new=alt
+		[ "$(get mod)" = alt ] && other="Super instead of Alt" new=super
+		cat <<EOT
+󰌌|Keyboard layout: $(get keyboard)|menu keyboard
+󰘳|Use $other for shortcuts|$SELF set mod $new
+󰍹|Screen size: $(get resolution)|menu resolution
+󰌾|Lock when idle: $(minutes $(get lock))|menu lock
+󰂚|Notifications: $(get notifications)|$SELF toggle notifications
+󰈀|Network|$SELF show network
+󰏫|Hyprland settings|$SELF edit $HOME/.config/hypr/hyprland.conf
+EOT
+		;;
+	lock)	now=$(get lock)
+		for m in 1 2 5 10 15 30 60 never; do
+			echo "󰌾|$(minutes $m)$(mark $m $now)|$SELF set lock $m"
+		done ;;
+	keyboard) now=$(get keyboard)
+		awk -v now="$now" -v self="$SELF" -v non="$NONLATIN" '
+		/^!/ { on = ($2 == "layout"); next }
+		on && NF > 1 && $1 != "custom" {
+			l = $1; $1 = ""; sub(/^ /, "")
+			if (index(non, " " l " ")) $0 = $0 ", both Shift keys switch"
+			line = "󰌌|" $0 " (" l ")" (l == now ? "  ✓" : "") "|" self " set keyboard " l
+			if (l == now) print line; else rest[n++] = line
+		}
+		END { for (i = 0; i < n; i++) print rest[i] }' \
+		    $PKG/share/X11/xkb/rules/evdev.lst ;;
+	resolution) now=$(get resolution)
+		for r in auto 1024x768 1280x720 1280x800 1366x768 1440x900 \
+		    1600x900 1680x1050 1920x1080 1920x1200; do
+			echo "󰍹|$r$(mark $r $now)|$SELF set resolution $r"
+		done ;;
+	software) cat <<EOT
+󰏗|Install|$SELF run software install
+󰚰|Update everything|$SELF run software upgrade
+󰆴|Remove|$SELF run software remove
+󰉹|What is installed|$SELF run software list
+EOT
+		;;
+	learn) cat <<EOT
+󰋗|First steps|$SELF welcome
+󰌌|Keys|$SELF keys
+󰆍|Tools in the terminal|$SELF show tools
+󰷈|Neovim|$SELF open editor +Tutor
+󰖟|HyprMinix|$SELF open browser https://github.com/hyprminix/hyprminix
+󰖟|MINIX 3|$SELF open browser https://wiki.minix3.org
+󰋽|About this system|$SELF show about
+EOT
+		;;
+	system) cat <<EOT
+󰌾|Lock|$SELF lock
+󰍃|Log out (text console)|ctl dispatch exit
+󰜉|Restart|down -r
+󰐥|Power off|down -p
+EOT
+		;;
+	*) die "no menu $1" ;;
+	esac
+}
+minutes() {
+	case $1 in never) echo never ;; 1) echo "1 minute" ;; *) echo "$1 minutes" ;; esac
+}
+prompt() {
+	case $1 in
+	root) echo "" ;;
+	lock) echo "Lock when idle  " ;;
+	*) echo "$(title $1)  " ;;
+	esac
+}
+# Escape in a menu goes back to the one it was opened from.  Returns 1 when
+# left that way, 0 when something was run.
+menu() {
+	[ "$1" = apps ] && exec $PKG/bin/fuzzel --config "$C/fuzzel.ini" --prompt "Programs  "
+	while :; do
+		c=$(items $1 | pick "$(prompt $1)")
+		case $c in
+		"")	return 1 ;;
+		"menu "*) (menu ${c#menu }) && return 0 ;;
+		*)	eval "$c"; return 0 ;;
+		esac
+	done
+}
+down() {	# <shutdown option>; members of group operator may
+	/sbin/shutdown "$1" now > /dev/null 2>&1 ||
+	    run "echo 'You may not do this (not in group operator).'"
+}
+
+# --- lock screen, screenshots, clipboard, notifications --------------------
+
+# The session stays locked when the lock program ends in any other way than
+# with the right password: then it is started again.
+lock() {
+	[ -z "$(running swaylock)" ] || return 0
+	log=/tmp/swaylock-$(id -un).log
+	who=$($PKG/libexec/checkpw -w) || {
+		notify "The screen cannot be locked" "No password could unlock it again." -u critical
+		return 1
+	}
+	case $who in
+	root) hint="Password of root (the administrator)" ;;
+	*) hint="Password of $who" ;;
+	esac
+	n=0
+	while :; do
+		$PKG/bin/swaylock -C "$C/swaylock" -i "$C/wallpaper" --hint "$hint" > $log 2>&1
+		case $? in
+		0) return 0 ;;			# unlocked
+		2) return 0 ;;			# locked already, or no compositor
+		esac
+		n=$((n + 1)); [ $n -lt 100 ] || return 1
+		sleep 1
+	done
+}
+
+# The windows one can see, as "x,y WIDTHxHEIGHT", for a click in slurp.
+window_boxes() {
+	ws=$(ctl monitors | awk '$1 == "active" && $2 == "workspace:" { print $3 }')
+	ctl clients | awk -v ws="$(echo $ws)" '
+	BEGIN { n = split(ws, w); for (i = 1; i <= n; i++) on[w[i]] = 1 }
+	$1 == "at:" { at = $2 } $1 == "size:" { size = $2; sub(/,/, "x", size) }
+	$1 == "workspace:" && ($2 in on) { print at, size }'
+}
+screenshot() {
+	d=$HOME/Pictures; f=$d/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png
+	mkdir -p "$d" || exit 1
+	a=$(awk '/active_border *=/ { split($0, x, /[()]/); print substr(x[2], 1, 6); exit }' "$C/hypr.conf")
+	case $1 in
+	region)	g=$(window_boxes | $PKG/bin/slurp -b 00000060 -c "${a:-ffffff}ff" -s 00000000 -w 2) || exit 0
+		sleep 0.2; set -- -g "$g" ;;
+	window)	g=$(ctl activewindow | awk '$1 == "at:" { at = $2 }
+		    $1 == "size:" { sub(/,/, "x", $2); print at, $2 }')
+		[ -n "$g" ] || { notify "No screenshot" "There is no window here."; exit 1; }
+		sleep 0.5; set -- -g "$g" ;;
+	screen)	sleep 0.5; set -- ;;	# the menu fades out first
+	*)	die "screenshot region|window|screen" ;;
+	esac
+	if $PKG/bin/grim "$@" "$f"; then
+		$PKG/bin/wl-copy --type image/png < "$f"
+		notify "Screenshot" "In the clipboard and in Pictures/${f##*/}" -i "$f"
+	else
+		notify "No screenshot" "It could not be saved." -u critical; exit 1
+	fi
+}
+
+# Copied texts are files in the session's own directory, the newest has the
+# highest number.  Nothing of it is left after the session.
+KEEP=50
+clipboard() {
+	b=${XDG_RUNTIME_DIR:?no session}/clipboard
+	case ${1:-} in
+	store)	# from wl-paste --watch: the text on stdin
+		umask 077; mkdir -p "$b"
+		# Password managers mark what nobody should keep.
+		case ${CLIPBOARD_STATE:-data} in data) ;; *) return ;; esac
+		n=$b/new; head -c 1048577 > "$n"
+		[ "$(wc -c < "$n")" -le 1048576 ] || { : > "$n"; return; }	# not half of it
+		[ "$(tr -d ' \t\n' < "$n" | head -c 1 | wc -c)" -gt 0 ] || return
+		for f in $(clips); do
+			cmp -s "$b/$f" "$n" && rm -f "${b:?}/${f:?}"
+		done
+		l=$(clips | head -1); mv "$n" "$b/$((${l:-0} + 1))"
+		for f in $(clips | sed "1,${KEEP}d"); do rm -f "${b:?}/${f:?}"; done ;;
+	clear)	for f in $(clips); do rm -f "${b:?}/${f:?}"; done
+		$PKG/bin/wl-copy --clear ;;
+	"")	[ -n "$(clips)" ] || { notify "Clipboard" "Nothing was copied yet."; return 0; }
+		c=$({
+			for f in $(clips); do
+				printf '󰅍|'
+				head -c 400 "$b/$f" | tr '|\n\t' '/  ' | awk '{ sub(/^ +/, ""); printf "%s", $0 }'
+				echo "|$f"
+			done
+			echo "󰆴|Forget all of it|clear"
+		} | pick "Clipboard  " --width 60)
+		case $c in
+		"")	return 1 ;;
+		clear)	clipboard clear ;;
+		*)	$PKG/bin/wl-copy < "$b/$c" ;;
+		esac ;;
+	*)	die "clipboard [clear]" ;;
+	esac
+}
+clips() { command ls "$b" 2> /dev/null | grep '^[0-9][0-9]*$' | sort -rn; }
+
+# The binds of keys.conf and of the user's configuration, as
+# "keys|description|dispatcher|argument".
+key_table() {
+	awk '
+	function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+	/^[$][a-z]+ *=/ { split($0, a, "="); var[trim(a[1])] = trim(a[2]); next }
+	/^#: / { d = substr($0, 4); next }
+	/^bind[a-z]* *=/ {
+		s = $0; sub(/^bind[a-z]* *= */, "", s)
+		for (x in var) while ((i = index(s, x)) > 0)
+			s = substr(s, 1, i - 1) var[x] substr(s, i + length(x))
+		n = split(s, f, ","); m = f[1]; arg = trim(f[4])
+		for (i = 5; i <= n; i++) arg = arg "," f[i]
+		k = ""
+		if (m ~ /SUPER/) k = k "Super + "
+		if (m ~ /CTRL/) k = k "Ctrl + "
+		if (m ~ /ALT/) k = k "Alt + "
+		if (m ~ /SHIFT/) k = k "Shift + "
+		key = trim(f[2])
+		if (key == "mouse:272") key = "drag"
+		else if (key == "mouse:273") key = "right drag"
+		else if (key ~ /^mouse_/) key = "wheel"
+		else if (key == 20) key = "minus"
+		else if (key == 21) key = "equal"
+		else if (key ~ /^1[0-9]$/) key = (key - 9) % 10
+		else key = toupper(substr(key, 1, 1)) substr(key, 2)
+		if (d == "") d = trim(f[3]) " " arg
+		if ($0 ~ /^bindm/) f[3] = ""
+		printf "%-28s|%s|%s|%s\n", k key, d, trim(f[3]), arg
+		d = ""
+	}' "$H/settings.conf" "$D/hypr/keys.conf" "$HOME/.config/hypr/hyprland.conf"
+}
+keys() {
+	i=$(key_table | $PKG/bin/fuzzel --config "$C/fuzzel.ini" --dmenu \
+	    --only-match --index --nth-delimiter='|' --with-nth='{1} {2}' \
+	    --width 66 --lines 20 --prompt "Keys  " 2> /tmp/fuzzel-$(id -un).log)
+	[ -n "$i" ] || exit 0
+	l=$(key_table | sed -n "$((i + 1))p")
+	a=${l#*|*|}; [ "${a%%|*}" = "" ] || ctl dispatch "${a%%|*}" "${a#*|}" > /dev/null
+}
+
+# --- programs --------------------------------------------------------------
+
+run() {	# <command>: in a small floating terminal, which waits at the end
+	exec $PKG/bin/foot --app-id=hyprminix --title=HyprMinix \
+	    /bin/sh -c "$1; echo; printf 'Press Return to close '; read x" \
+	    > /dev/null 2>&1
+}
+have() { [ -x "$PKG/bin/$1" ]; }
+# A terminal program in foot, which closes with it.
+interm() {	# <title> <command...>
+	t=$1; shift; exec $PKG/bin/foot --title="$t" "$@" > $log 2>&1
+}
+editor() { for e in nvim vim; do have $e && { echo $PKG/bin/$e; return; }; done; echo /usr/bin/vi; }
+open() {
+	log=/tmp/$1-$(id -un).log
+	case $1 in
+	terminal) if have kitty; then exec $PKG/bin/kitty > /tmp/kitty-$(id -un).log 2>&1
+		else open foot; fi ;;
+	foot)	exec $PKG/bin/foot > $log 2>&1 ;;
+	browser) shift; exec $PKG/bin/web "$@" ;;
+	netsurf) exec $PKG/bin/netsurf-fb -f wl > $log 2>&1 ;;
+	editor)	shift; exec $PKG/bin/foot "$(editor)" "$@" > $log 2>&1 ;;
+	activity) if have btop; then interm Activity $PKG/bin/btop
+		else interm Activity /usr/bin/top; fi ;;
+	git)	have lazygit || die "lazygit is not installed"
+		interm Git $PKG/bin/lazygit ;;
+	*) die "open what? (hyprminix help)" ;;
+	esac
+}
+
+# In a terminal; mpkg needs root.
+software() {
+	case $1 in
+	list)	pkg_info | less -K; return ;;
+	install) echo "Install software"; echo
+		printf "Search for: "; read w; [ -n "$w" ] || return
+		c="mpkg search '$w' && printf '\nPackage to install (Return: none): ' && read p && [ -n \"\$p\" ] && mpkg install \"\$p\"" ;;
+	remove)	echo "Remove software"; echo
+		pkg_info | awk '{ sub(/-[0-9][^-]*$/, "", $1); print $1 }' | sort | column 2> /dev/null
+		printf "\nPackage to remove (Return: none): "; read w; [ -n "$w" ] || return
+		c="mpkg remove '$w'" ;;
+	upgrade) c="mpkg update && mpkg upgrade" ;;
+	*)	die "software install|remove|upgrade|list" ;;
+	esac
+	case ${w:-} in *[!A-Za-z0-9._+-]*) echo "Letters and digits only."; return 1 ;; esac
+	echo; echo "The password of root (the administrator) is needed."
+	su root -c "PATH=\$PATH:$PKG/bin:$PKG/sbin; $c"
+}
+
+about() {
+	. /etc/os-release 2> /dev/null
+	mem=$(awk '{ printf "%d of %d MB in use", ($2 - $3) * $1 / 1048576, $2 * $1 / 1048576 }' /proc/meminfo)
+	a=$(printf '\033[36m') b=$(printf '\033[1m') z=$(printf '\033[0m')
+	cat <<EOT
+
+  $a   __ __                     __  ___ _        _
+  $a  / // /__ __ ___   ____    /  |/  /(_)___   (_)__ __
+  $a / _  // // // _ \\ / __/   / /|_/ // // _ \\ / / \\ \\ /
+  $a/_//_/ \\_, // .__//_/     /_/  /_//_//_//_//_/ /_\\_\\
+  $a      /___//_/$z
+
+  ${b}System$z     ${PRETTY_NAME:-HyprMinix} on $(uname -s) $(uname -r) ($(uname -m))
+  ${b}Processors$z $(sysctl -n hw.ncpuonline 2> /dev/null || sysctl -n hw.ncpu)
+  ${b}Memory$z     $mem
+  ${b}Up$z         $(uptime | sed 's/^.*up *//; s/, *[0-9]* user.*//')
+  ${b}Desktop$z    Hyprland, theme $(title $(get theme))
+  ${b}Packages$z   $(pkg_info 2> /dev/null | wc -l | tr -d ' ')
+EOT
+}
+
+tools() {
+	b=$(printf '\033[1;36m') z=$(printf '\033[0m')
+	cat <<EOT | sed "s/{/$b/g; s/}/$z/g"
+
+  {The shell (bash)}
+  {Ctrl+R}       search the commands you typed before
+  {Ctrl+T}       find a file and put its name into the command
+  {Alt+C}        find a directory and go there
+  {Up}, {Down}     commands that start like what you typed
+
+  {Commands}
+  {cd NAME}      also a part of the name of a directory you were in before
+  {ls}, {lt}, {lsa}  files; as a tree; with the hidden ones
+  {ff}           find a file, with a preview
+  {bat FILE}     show a file with colors
+  {rg TEXT}      search in all files here       {fd NAME}  find files by name
+  {n}, {n FILE}    edit in Neovim                 {open}     a file or web address
+  {btop}         processes and load             {lazygit}  git with a screen
+  {g}, {gcm TEXT}  git; commit with a message
+
+  {Neovim}       press {Space} and wait: it shows the commands
+  {Space Space}  find a file      {Space /}  search     {Space e}   explorer
+  {Space g g}    lazygit          {Ctrl+S}   save       {Space q q} quit
+
+  Your own additions: ~/.bashrc and ~/.config/nvim/init.lua
+EOT
+}
+
+# The first steps, in a terminal; by itself at the very first start.
+welcome() {
+	a=$(printf '\033[36m') b=$(printf '\033[1m') z=$(printf '\033[0m')
+	k=Super; [ "$(get mod)" = alt ] && k=Alt
+	while :; do
+		clear
+		cat <<EOT
+
+  ${b}Welcome to HyprMinix$z
+
+  Everything here works with the keyboard.  ${b}Super$z is the Windows key.
+
+  $a$k + Space$z          the menu: programs, settings, power off
+  $a$k + K$z              all the keys
+  $a$k + Return$z         a terminal
+  $a$k + Shift + B$z      the web browser
+  $a$k + W$z              close the window
+  $a$k + arrows$z         go to another window (with Shift: move it)
+  $a$k + 1, 2, 3 ...$z    another workspace (with Shift: take the window along)
+  $a$k + Ctrl + L$z       lock the screen
+
+  ${b}To set up now$z, if you like:
+
+   ${a}1$z  Keyboard layout: $(get keyboard)
+   ${a}2$z  Theme: $(title $(get theme))
+   ${a}3$z  Your own password, for the lock screen
+   ${a}4$z  Update the software
+   ${a}5$z  See the tools for the terminal
+
+EOT
+		printf "  A number, or Return to close: "
+		read x || return 0
+		case $x in
+		1) menu keyboard ;;
+		2) menu theme ;;
+		3) echo; password ;;
+		4) software upgrade; more ;;
+		5) clear; tools; more ;;
+		"") echo; echo "  This is in the menu too: Learn, First steps."; sleep 2; return 0 ;;
+		esac
+	done
+}
+more() { printf "\n  Press Return to go on "; read x; }
+password() {
+	u=$(id -un)
+	echo "  First the password of root (the administrator), then the new"
+	echo "  password for $u, twice: at least six characters, not only small"
+	echo "  letters."
+	echo
+	if su root -c "passwd $u"; then echo; echo "  This password unlocks the screen from now on."
+	else echo; echo "  Nothing was changed."; fi
+	more
+}
+
+show() {
+	case $1 in
+	about|network|settings|tools) run "$SELF print $1" ;;
+	*) die "show about|network|settings|tools" ;;
+	esac
+}
+print() {
+	case $1 in
+	about) about ;;
+	tools) tools ;;
+	settings) for s in $(defaults | awk '{ print $1 }'); do echo "$s $(get $s)"; done ;;
+	network) echo; ifconfig -a | awk '
+		/^[a-z]/ { i = $1; sub(/:$/, "", i); next }
+		i ~ /^lo/ { next }
+		$1 == "status:" { print "  " i "  " $0 }
+		$1 == "inet" { print "  " i "  address " $2 }'
+		echo; echo "  Name servers"; awk '$1 == "nameserver" { print "  " $2 }' /etc/resolv.conf
+		echo; echo "  Gateway"; route -n show 2> /dev/null | awk '$1 == "default" { print "  " $2 }' ;;
+	esac
+}
+
+# --- the bar's modules -----------------------------------------------------
+
+bar() {
+	case ${1:-toggle} in
+	toggle)	w=$(running waybar)
+		if [ -n "$w" ]; then kill -USR1 $w; else start_bar; fi ;;
+	network) ifconfig -a | awk '
+		/^[a-z]/ { i = $1; sub(/:$/, "", i) }
+		$1 == "inet" && i !~ /^lo/ && a == "" { a = i " " $2 }
+		END {
+			if (a != "") printf "{\"text\":\"󰈀\",\"tooltip\":\"%s\",\"class\":\"up\"}\n", a
+			else print "{\"text\":\"󰈂\",\"tooltip\":\"No network\",\"class\":\"down\"}"
+		}' ;;
+	cpu)	f=${XDG_RUNTIME_DIR:-/tmp}/hyprminix-cpu
+		new=$(sysctl -n kern.cp_time | awk -F'[=,]' '{ for (i = 2; i <= NF; i += 2) t += $i; print t, $NF + 0 }')
+		read ot oi 2> /dev/null < $f || ot=0 oi=0
+		echo "$new" > $f
+		echo "$new $ot $oi $(cat /proc/meminfo)" | awk '{
+			t = $1 - $3; p = t > 0 ? 100 - 100 * ($2 - $4) / t : 0
+			printf "{\"text\":\"󰍛 %d%%\",\"tooltip\":\"Processor %d%%, memory %d of %d MB\"}\n",
+			    p, p, ($6 - $7) * $5 / 1048576, $6 * $5 / 1048576
+		}' ;;
+	esac
+}
+
+# --- set-up ----------------------------------------------------------------
+
+# Called by start-hyprland before every start: the files the session needs,
+# and programs' configurations that load the theme, where there is none yet.
+first() {	# <file>, contents on stdin; only if there is no such file
+	if [ -e "$1" ]; then cat > /dev/null
+	else mkdir -p "${1%/*}" && cat > "$1"; fi
+}
+prepare() {
+	umask 022
+	mkdir -p "$H/themes" "$C" || exit 1
+	[ -f "$H/settings" ] || { defaults > "$H/settings"; : > "$H/first-start"; }
+	write_settings
+	t=$(get theme)
+	theme_dir "$t" > /dev/null || { t=hyprminix; put theme $t; }
+	make_theme $t
+	first "$HOME/.config/kitty/kitty.conf" <<EOT
+# The theme's colors and font; your own settings after it.
+include $C/kitty.conf
+EOT
+	first "$HOME/.config/foot/foot.ini" <<EOT
+# The theme's colors and font; your own settings after it.
+[main]
+include=$C/foot.ini
+EOT
+	first "$HOME/.config/fnott/fnott.ini" <<EOT
+# Notifications: the theme's colors and font; your own settings after it.
+include=$C/fnott.ini
+EOT
+	[ -e "$HOME/.vim/vimrc" ] || first "$HOME/.vimrc" <<EOT
+source \$VIMRUNTIME/defaults.vim
+source $C/colors.vim
+EOT
+	# Neovim takes one of the two files.  The init.vim of minix-desktop 2.0
+	# and 2.1 had this one line.
+	v=$HOME/.config/nvim/init
+	[ "$(cat "$v.vim" 2> /dev/null)" != "source $C/colors.vim" ] || rm -f "$v.vim"
+	[ -e "$v.vim" ] || first "$v.lua" <<EOT
+-- HyprMinix's set-up of Neovim; your own settings after it.
+dofile('$D/nvim/init.lua')
+EOT
+	first "$HOME/.bashrc" <<EOT
+# HyprMinix's set-up of the shell; your own settings after it.
+. $D/shell/bashrc
+EOT
+	mkdir -p "$HOME/.config/btop/themes"
+	ln -sf "$C/btop.theme" "$HOME/.config/btop/themes/hyprminix.theme"
+	first "$HOME/.config/btop/btop.conf" <<'EOT'
+color_theme = "hyprminix"
+theme_background = True
+update_ms = 2000
+proc_sorting = "cpu lazy"
+show_battery = False
+check_temp = False
+EOT
+}
+
+case "${1:-help}" in
+help|-h|--help) usage ;;
+prepare) prepare ;;
+start)	start_wallpaper; start_bar; start_notifications; start_clipboard; start_idle
+	[ ! -e "$H/first-start" ] || { rm -f "$H/first-start"; "$SELF" welcome; } ;;
+welcome) if [ -t 0 ]; then welcome
+	else exec $PKG/bin/foot --app-id=hyprminix --title=Welcome \
+	    "$SELF" welcome > /tmp/welcome-$(id -un).log 2>&1; fi ;;
+lock)	lock ;;
+screenshot) screenshot "${2:-region}" ;;
+clipboard) clipboard "${2:-}" ;;
+notifications)
+	case "${2:-dismiss}" in
+	dismiss) $PKG/bin/fnottctl dismiss ;;
+	dismiss-all) $PKG/bin/fnottctl dismiss all ;;
+	*) die "notifications dismiss|dismiss-all" ;;
+	esac ;;
+choose)	# for fnott: the actions of a notification
+	$PKG/bin/fuzzel --config "$C/fuzzel.ini" --dmenu --only-match ;;
+menu)	menu "${2:-root}" ;;
+keys)	keys ;;
+theme)	case "${2:-}" in
+	"") get theme ;;
+	list) themes ;;
+	next) set_theme "$(after "$(get theme)" $(themes))" ;;
+	set) set_theme "${3:?theme}" ;;
+	*) set_theme "$2" ;;
+	esac ;;
+background)
+	d=$(theme_dir "$(get theme)") || exit 1
+	n=${2:-next}
+	[ "$n" = next ] && n=$(($(get background) % $(wallpapers "$d") + 1))
+	[ -f "$d/$n.png" ] || die "no wallpaper $n in this theme"
+	put background "$n"; link_wallpaper "$d"
+	session && start_wallpaper ;;
+set)	[ $# = 1 ] && { print settings; exit; }
+	[ $# = 3 ] || die "set NAME VALUE (hyprminix help)"
+	case "$2 $3" in
+	"mod super"|"mod alt"|"resolution auto") ;;
+	"keyboard "*[!a-z:_-]*) die "no such layout: $3" ;;
+	"keyboard "?*) awk -v l="${3%%:*}" '
+		/^!/ { on = ($2 == "layout"); next } on && $1 == l { f = 1 }
+		END { exit !f }' $PKG/share/X11/xkb/rules/evdev.lst ||
+		    die "no such layout: $3" ;;
+	"resolution "[1-9]*x[1-9]*)
+		case $3 in *[!0-9x]*) die "no such size: $3" ;; esac ;;
+	"theme "*) set_theme "$3"; exit ;;
+	"lock never"|"lock "[1-9]|"lock "[1-9][0-9]|"lock "[1-9][0-9][0-9])
+		put lock "$3"; session && start_idle; exit ;;
+	*) die "cannot set $2 to $3 (hyprminix help)" ;;
+	esac
+	put "$2" "$3"; write_settings
+	session && ctl reload > /dev/null ;;
+toggle)	case "${2:-}" in
+	animations|gaps) ;;
+	notifications)
+		if [ "$(get notifications)" = on ]; then
+			put notifications off
+			notify "Notifications are off" "Nothing is shown until you turn them on again."
+			sleep 2; $PKG/bin/fnottctl pause
+		else
+			put notifications on; $PKG/bin/fnottctl unpause
+			notify "Notifications are on"
+		fi
+		exit ;;
+	lock)	if [ "$(get lock)" = never ]; then put lock 5; else put lock never; fi
+		start_idle; notify "Lock when idle: $(minutes $(get lock))"
+		exit ;;
+	*) die "toggle animations|gaps|notifications|lock" ;;
+	esac
+	v=on; [ "$(get $2)" = on ] && v=off
+	put $2 $v; write_settings
+	session && ctl reload > /dev/null ;;
+bar)	bar "${2:-toggle}" ;;
+open)	shift; open "$@" ;;
+edit)	shift; open editor "$@" ;;
+show)	show "${2:-about}" ;;
+print)	print "${2:-about}" ;;
+run)	shift; run "$SELF $*" ;;
+software) software "${2:-}" ;;
+close-all)
+	for a in $(ctl clients | awk '/^Window / { print $2 }'); do
+		ctl dispatch closewindow address:0x$a > /dev/null
+	done ;;
+*)	usage >&2; exit 1 ;;
+esac

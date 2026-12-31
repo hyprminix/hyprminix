@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Web Browser
+GenericName=WPE WebKit
+Exec=/usr/pkg/bin/web %u
+Icon=hyprminix-web
+Categories=Network;WebBrowser;

@@ -10,6 +10,8 @@
 
 # PROVIDE: hyprland
 # REQUIRE: LOGIN
+# KEYWORD: shutdown
+#	(shutdown(8) ends the session before the display driver goes)
 
 $_rc_subr_loaded . /etc/rc.subr
 
