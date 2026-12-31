@@ -9,13 +9,14 @@
 # run-hyprland.sh builds the desktop image by installing this package.
 LOCAL=yes
 LOCAL_SRC=$RECIPE_DIR
-VERSION=2.0
+VERSION=2.1
 COMMENT="HyprMinix desktop: Hyprland session with a menu, themes and a web browser"
 HOMEPAGE=https://github.com/hyprminix/hyprminix
 LICENSE=2-clause-bsd
 CATEGORIES="meta-pkgs wayland"
 DEPENDS="hyprland kitty foot fuzzel waybar swaybg netsurf cog
- jetbrains-mono-nerd x11-compose"
+ jetbrains-mono-nerd x11-compose dbus fnott fyi swaylock swayidle grim
+ slurp wl-clipboard"
 port_configure() { :; }
 port_build() { :; }
 port_install() {

@@ -78,7 +78,7 @@ Super for shortcuts*.
 
 | Keys | Action |
 |---|---|
-| Super + Space | the menu: programs, appearance, setup, software, help, power |
+| Super + Space | the menu: programs, screenshots, clipboard, appearance, setup, software, help, power |
 | Super + K | all the keys (type to search) |
 | Super + Return | terminal (kitty); + Alt: a lighter one (foot) |
 | Super + Shift + B | web browser (cog, WPE WebKit); Ctrl+L address |
@@ -89,12 +89,22 @@ Super for shortcuts*.
 | Super + 1..0 | workspace 1 to 10; + Shift: move the window there |
 | Super + mouse drag | move (left button) / resize (right button) a window |
 | Super + Ctrl + T | theme: nine, for the desktop, the terminals and Vim together |
-| Super + Escape | power off, restart, log out |
+| Super + Ctrl + L | lock the screen |
+| Print, or Super + Shift + S | screenshot: draw a region or click a window; Ctrl + Print: the screen |
+| Super + Ctrl + V | texts copied before, to copy one again |
+| Super + , | dismiss a notification; + Shift: all of them |
+| Super + Escape | lock, log out, restart, power off |
 
 The keys follow those of [Omarchy](https://omarchy.org). `hyprminix help`
 lists what the menu does as commands. Your own settings go into
 `~/.config/hypr/hyprland.conf`, own themes into
 `~/.config/hyprminix/themes/`; upgrades leave both alone.
+
+The screen locks by itself after five minutes without a key or the mouse
+(*Setup*, *Lock when idle* changes that). The password chosen at the first
+start unlocks it, or that of the user `desk` if you give them one (as root:
+`passwd desk`). Screenshots go into the clipboard and into `~/Pictures`.
+What you copied before is kept until you log out.
 
 In the terminal you are the user `desk`. `su` makes you root (it asks for
 the password you chose). Install more software from the menu or with
@@ -124,7 +134,8 @@ console back, `start-hyprland disable` keeps it from starting at boot.
 ## What you get
 
 - **Desktop:** Hyprland 0.22 on wlroots, with Waybar, a menu for
-  everything (fuzzel), nine themes, keyboard layouts and animations,
+  everything (fuzzel), nine themes, keyboard layouts, animations, a lock
+  screen, screenshots, clipboard history and notifications,
   through Mesa 24's llvmpipe (software OpenGL with an LLVM JIT). Weston 14
   is also available.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
@@ -194,6 +205,7 @@ captures:
 ```sh
 ./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications
 ```
 
 Logs and screen captures are `tests/last-*`.

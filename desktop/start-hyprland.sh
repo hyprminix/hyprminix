@@ -12,7 +12,8 @@
 # Root hands over to the desktop user ($HYPRLAND_USER, default "desk", made
 # by the minix-desktop package; member of group operator for /dev/drm0 and
 # /dev/input/event*) when that user exists; HYPRLAND_USER=root keeps root.
-# Logs: /tmp/hyprland-<user>.out, /tmp/swaybg.log and /tmp/waybar.log.
+# Logs: /tmp/hyprland-<user>.out, /tmp/dbus-<user>.log, /tmp/swaybg.log,
+# /tmp/waybar.log ...
 # Config: ~/.config/hypr/hyprland.conf, written at the first start; it loads
 # the defaults and keys in /usr/pkg/share/minix-desktop/hypr and what
 # hyprminix makes in ~/.config/hyprminix (settings, theme).
@@ -128,7 +129,12 @@ fi
 
 flags=; [ "$(id -u)" = 0 ] && flags=--i-am-really-stupid
 cd $HOME
-/usr/pkg/bin/Hyprland $flags -c $CONF > $LOG 2>&1 < /dev/null &
+# The session's message bus, for notifications; it ends with the session.
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+/usr/pkg/bin/dbus-daemon --session --nofork --nopidfile --nosyslog \
+    --address=$DBUS_SESSION_BUS_ADDRESS > /tmp/dbus-$ME.log 2>&1 < /dev/null &
+B=$!
+(/usr/pkg/bin/Hyprland $flags -c $CONF; kill $B) > $LOG 2>&1 < /dev/null &
 H=$!
 i=0
 while ! ls $XDG_RUNTIME_DIR 2>/dev/null | grep -q '^wayland-[0-9]*$' &&
@@ -136,7 +142,7 @@ while ! ls $XDG_RUNTIME_DIR 2>/dev/null | grep -q '^wayland-[0-9]*$' &&
 	sleep 1; i=$((i+1))
 done
 if kill -0 $H 2>/dev/null; then
-	echo "Hyprland running as $ME (pid $H, log $LOG). SUPER+Space opens the menu."
+	echo "Hyprland running as $ME (log $LOG). SUPER+Space opens the menu."
 	echo "hyprctl: start-hyprland ctl clients"
 else
 	echo "Hyprland exited; last log lines:"; tail -30 $LOG; exit 1

@@ -1,7 +1,7 @@
 The HyprMinix desktop: a Hyprland session with a wallpaper (swaybg), a
-status bar (Waybar), a menu (fuzzel), the kitty and foot terminals,
-and two web browsers (cog, on
-WPE WebKit, and NetSurf). Installing it pulls in all of them and makes
+status bar (Waybar), a menu (fuzzel), notifications (fnott), a lock
+screen (swaylock), screenshots (grim, slurp), the kitty and foot
+terminals, and two web browsers (cog, on WPE WebKit, and NetSurf). Installing it pulls in all of them and makes
 the desktop user "desk". The session starts at every boot from then on
 (on /dev/drm0; keyboard and mouse then belong to Hyprland; the serial
 console and network logins still work). As root, `start-hyprland stop`
@@ -10,6 +10,10 @@ stops it starting at boot (`enable` turns that back on). Press
 SUPER + Space for the menu and SUPER + K for all the keys, which follow
 Omarchy's. `hyprminix` does what the menu does: nine themes for the
 desktop, the terminals and Vim, wallpapers, keyboard layout, screen size,
-ALT instead of SUPER, software. Own settings belong into
+ALT instead of SUPER, screenshots, what was copied before, software.
+The screen locks after five minutes without a key or the mouse, and with
+SUPER + CTRL + L; the password is that of root unless the desktop user
+has got one (`passwd desk`). `hyprminix set lock never` turns the first
+off. Own settings belong into
 ~/.config/hypr/hyprland.conf. Version 2.0 replaces the 1.x file unless
 you changed it; SUPER + W, the web browser before, now closes a window.

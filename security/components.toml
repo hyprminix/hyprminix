@@ -348,10 +348,12 @@ fcft = {nvd = ["dnkl:fcft"], pkgsrc = ["fcft"]}
 fd = {nvd = ["sharkdp:fd"], pkgsrc = ["fd-find"], lock = ["src/fd-find-{version}/Cargo.lock"]}
 fmt = {nvd = ["fmt:fmt"], debian = "fmtlib", pkgsrc = ["fmtlib"]}
 fontconfig = {nvd = ["fontconfig_project:fontconfig"], debian = "fontconfig", pkgsrc = ["fontconfig"]}
+fnott = {nvd = ["dnkl:fnott"], pkgsrc = ["fnott"], since = 2020, words = ["nanosvg"]}
 foot = {nvd = ["dnkl:foot"], debian = "foot", pkgsrc = ["foot"]}
 freetype = {nvd = ["freetype:freetype"], debian = "freetype", pkgsrc = ["freetype2"]}
 fribidi = {nvd = ["gnu:fribidi"], debian = "fribidi", pkgsrc = ["fribidi"]}
 fuzzel = {nvd = ["dnkl:fuzzel"], pkgsrc = ["fuzzel"], since = 2022, words = ["nanosvg"]}
+fyi = {nvd = ["dnkl:fyi"], pkgsrc = ["fyi"], since = 2023}
 gcc-runtime = {nvd = ["gnu:gcc", "gnu:libstdc\\+\\+", "gnu:libgcc"], debian = "gcc-13", pkgsrc = ["gcc13", "gcc13-libs"]}
 gdk-pixbuf = {nvd = ["gnome:gdk-pixbuf", "gnome:gdkpixbuf", "redhat:gdk_pixbuf"], debian = "gdk-pixbuf", pkgsrc = ["gdk-pixbuf2"]}
 git = {nvd = ["git-scm:git", "git:git", "git_project:git"], debian = "git", pkgsrc = ["git", "git-base"]}
@@ -359,6 +361,7 @@ glib = {nvd = ["gnome:glib"], debian = "glib2.0", pkgsrc = ["glib2"]}
 glib-networking = {nvd = ["gnome:glib-networking"], debian = "glib-networking", pkgsrc = ["glib-networking"]}
 glibmm = {nvd = ["gnome:glibmm"], pkgsrc = ["glibmm"]}
 go = {none = "see go/stdlib and go/toolchain, which cover the modules that Go includes", gostd = true}
+grim = {nvd = ["emersion:grim"], pkgsrc = ["grim"], since = 2018}
 gtk3 = {nvd = ["gnome:gtk", "gnome:gtk\\+"], debian = "gtk+3.0", pkgsrc = ["gtk3+"]}
 gtk-layer-shell = {nvd = ["wmww:gtk-layer-shell"], pkgsrc = ["gtk-layer-shell"]}
 gtkmm = {nvd = ["gnome:gtkmm"], pkgsrc = ["gtkmm3"]}
@@ -411,9 +414,12 @@ python = {nvd = ["python:python", "python_software_foundation:python"], cna = ["
 ripgrep = {nvd = ["ripgrep_project:ripgrep"], pkgsrc = ["ripgrep"], lock = ["src/ripgrep-{version}/Cargo.lock"]}
 shared-mime-info = {none = "data"}
 simde = {none = "only headers for compilers"}
+slurp = {nvd = ["emersion:slurp"], pkgsrc = ["slurp"], since = 2018}
 spdlog = {nvd = ["gabime:spdlog"], debian = "spdlog", pkgsrc = ["spdlog"]}
 sqlite3 = {nvd = ["sqlite:sqlite", "ghost:sqlite3"], cna = ["sqlite", "sqlite3"], debian = "sqlite3", pkgsrc = ["sqlite3"]}
 swaybg = {nvd = ["swaywm:swaybg"], pkgsrc = ["swaybg"]}
+swayidle = {nvd = ["swaywm:swayidle"], pkgsrc = ["swayidle"], since = 2018}
+swaylock = {nvd = ["swaywm:swaylock"], cna = ["swaylock"], debian = "swaylock", pkgsrc = ["swaylock"]}
 tig = {nvd = ["jonas:tig"], pkgsrc = ["tig"]}
 tllist = {none = "one header"}
 tree-sitter = {nvd = ["tree-sitter:tree-sitter"], pkgsrc = ["tree-sitter"]}
@@ -423,6 +429,7 @@ waybar = {nvd = ["alexays:waybar"], pkgsrc = ["waybar"]}
 wayland = {nvd = ["wayland:wayland"], debian = "wayland", pkgsrc = ["wayland"]}
 wayland-protocols = {none = "data"}
 weston = {nvd = ["wayland:weston"], pkgsrc = ["weston"]}
+wl-clipboard = {nvd = ["bugaevc:wl-clipboard"], pkgsrc = ["wl-clipboard"], since = 2018}
 wlroots = {nvd = ["swaywm:wlroots", "wlroots:wlroots"], debian = "wlroots", pkgsrc = ["wlroots"]}
 wpebackend-fdo = {nvd = ["wpewebkit:wpebackend-fdo"], pkgsrc = ["wpebackend-fdo"]}
 wpewebkit = {nvd = ["wpewebkit:wpe_webkit", "webkitgtk:webkitgtk", "webkitgtk:webkitgtk\\+", "webkit:webkitgtk\\+"], cna = ["webkitgtk", "wpe webkit", "wpewebkit"], debian = "wpewebkit", pkgsrc = ["wpewebkit", "webkit-gtk"]}

@@ -23,7 +23,7 @@ unset LD_LIBRARY_PATH	# would beat the ports' RPATH
 usage() {
 	cat <<'EOT'
 hyprminix - the HyprMinix desktop
-  menu [apps|appearance|theme|setup|software|learn|system]
+  menu [apps|screenshot|appearance|theme|setup|software|learn|system]
                               the menu (Super+Space), or a part of it
   keys                        the keys (Super+K); Return runs the chosen one
   theme                       the theme in use
@@ -33,8 +33,16 @@ hyprminix - the HyprMinix desktop
   set keyboard LAYOUT         keyboard layout: us, gb, de, fr ...
   set mod super|alt           the key for the desktop's shortcuts
   set resolution WxH|auto     screen size, such as 1280x800
-  toggle animations|gaps      on or off
+  set lock MINUTES|never      lock the screen when nobody uses the computer
+  toggle animations|gaps|notifications|lock
+                              on or off
   bar [toggle]                show or hide the bar
+  lock                        lock the screen
+  screenshot [region|window|screen]
+                              a picture of it: into the clipboard and into
+                              ~/Pictures (region: draw one, or click a window)
+  clipboard [clear]           what was copied before, to copy it again
+  notifications [dismiss|dismiss-all]
   open terminal|foot|browser|netsurf|editor|activity
   show about|network|settings a small window with information
   close-all                   close all windows
@@ -54,6 +62,8 @@ mod super
 resolution auto
 animations on
 gaps on
+notifications on
+lock 5
 EOT
 }
 get() {	# <name>
@@ -130,6 +140,29 @@ start_wallpaper() {
 	[ -z "$old" ] || { sleep 1; kill $old 2> /dev/null; }
 }
 
+# Locks the screen when nobody touched keyboard and mouse for a while.
+start_idle() {
+	for p in $(running swayidle); do kill $p; done
+	m=$(get lock)
+	[ "$m" = never ] || ctl dispatch exec "$PKG/bin/swayidle timeout $((m * 60)) '$SELF lock' > /tmp/swayidle-$(id -un).log 2>&1" > /dev/null
+}
+start_notifications() {
+	for p in $(running fnott); do kill $p; done
+	n=0	# the new one needs the old one's name on the bus
+	while [ -n "$(running fnott)" ] && [ $n -lt 20 ]; do sleep 0.1; n=$((n + 1)); done
+	ctl dispatch exec "$PKG/bin/fnott -s -l never > /tmp/fnott-$(id -un).log 2>&1" > /dev/null
+	[ "$(get notifications)" = on ] || ctl dispatch exec "sh -c 'sleep 1; $PKG/bin/fnottctl pause'" > /dev/null
+}
+# Remembers what is copied, until the session ends.
+start_clipboard() {
+	[ -n "$(running wl-paste)" ] ||
+	    ctl dispatch exec "$PKG/bin/wl-paste --type text --watch $SELF clipboard store > /tmp/wl-paste-$(id -un).log 2>&1" > /dev/null
+}
+notify() {	# <title> [text] [options]
+	t=$1 b=${2:-}; shift; [ $# = 0 ] || shift
+	$PKG/bin/fyi -a HyprMinix "$@" -- "$t" "$b" > /dev/null 2>&1 &
+}
+
 # --- themes ----------------------------------------------------------------
 
 theme_dir() {
@@ -193,6 +226,7 @@ apply_theme() {
 	ctl reload > /dev/null
 	start_wallpaper
 	for p in $(running waybar); do kill -USR2 $p; done
+	start_notifications
 	for p in $(running kitty); do kill -USR1 $p; done
 	# Vim looks itself: see templates/colors.vim.
 	for p in $(ps -axo user,pid,command | awk -v u="$(id -un)" '
@@ -239,11 +273,19 @@ items() {
 	case $1 in
 	root) cat <<'EOT'
 󰀻|Programs|menu apps
+󰄄|Screenshot|menu screenshot
+󰅍|Clipboard|clipboard
 󰏘|Appearance|menu appearance
 󰒓|Setup|menu setup
 󰏗|Software|menu software
 󰧑|Learn|menu learn
 󰐥|System|menu system
+EOT
+		;;
+	screenshot) cat <<EOT
+󰩭|Region or window|$SELF screenshot region
+󰖲|This window|$SELF screenshot window
+󰍹|Whole screen|$SELF screenshot screen
 EOT
 		;;
 	appearance) cat <<EOT
@@ -265,10 +307,16 @@ EOT
 󰌌|Keyboard layout: $(get keyboard)|menu keyboard
 󰘳|Use $other for shortcuts|$SELF set mod $new
 󰍹|Screen size: $(get resolution)|menu resolution
+󰌾|Lock when idle: $(minutes $(get lock))|menu lock
+󰂚|Notifications: $(get notifications)|$SELF toggle notifications
 󰈀|Network|$SELF show network
 󰏫|Hyprland settings|$SELF edit $HOME/.config/hypr/hyprland.conf
 EOT
 		;;
+	lock)	now=$(get lock)
+		for m in 1 2 5 10 15 30 60 never; do
+			echo "󰌾|$(minutes $m)$(mark $m $now)|$SELF set lock $m"
+		done ;;
 	keyboard) now=$(get keyboard)
 		awk -v now="$now" -v self="$SELF" -v non="$NONLATIN" '
 		/^!/ { on = ($2 == "layout"); next }
@@ -300,6 +348,7 @@ EOT
 EOT
 		;;
 	system) cat <<EOT
+󰌾|Lock|$SELF lock
 󰍃|Log out (text console)|ctl dispatch exit
 󰜉|Restart|down -r
 󰐥|Power off|down -p
@@ -308,9 +357,13 @@ EOT
 	*) die "no menu $1" ;;
 	esac
 }
+minutes() {
+	case $1 in never) echo never ;; 1) echo "1 minute" ;; *) echo "$1 minutes" ;; esac
+}
 prompt() {
 	case $1 in
 	root) echo "" ;;
+	lock) echo "Lock when idle  " ;;
 	*) echo "$(title $1)  " ;;
 	esac
 }
@@ -331,6 +384,102 @@ down() {	# <shutdown option>; members of group operator may
 	/sbin/shutdown "$1" now > /dev/null 2>&1 ||
 	    run "echo 'You may not do this (not in group operator).'"
 }
+
+# --- lock screen, screenshots, clipboard, notifications --------------------
+
+# The session stays locked when the lock program ends in any other way than
+# with the right password: then it is started again.
+lock() {
+	[ -z "$(running swaylock)" ] || return 0
+	log=/tmp/swaylock-$(id -un).log
+	who=$($PKG/libexec/checkpw -w) || {
+		notify "The screen cannot be locked" "No password could unlock it again." -u critical
+		return 1
+	}
+	case $who in
+	root) hint="Password of root (the administrator)" ;;
+	*) hint="Password of $who" ;;
+	esac
+	n=0
+	while :; do
+		$PKG/bin/swaylock -C "$C/swaylock" -i "$C/wallpaper" --hint "$hint" > $log 2>&1
+		case $? in
+		0) return 0 ;;			# unlocked
+		2) return 0 ;;			# locked already, or no compositor
+		esac
+		n=$((n + 1)); [ $n -lt 100 ] || return 1
+		sleep 1
+	done
+}
+
+# The windows one can see, as "x,y WIDTHxHEIGHT", for a click in slurp.
+window_boxes() {
+	ws=$(ctl monitors | awk '$1 == "active" && $2 == "workspace:" { print $3 }')
+	ctl clients | awk -v ws="$(echo $ws)" '
+	BEGIN { n = split(ws, w); for (i = 1; i <= n; i++) on[w[i]] = 1 }
+	$1 == "at:" { at = $2 } $1 == "size:" { size = $2; sub(/,/, "x", size) }
+	$1 == "workspace:" && ($2 in on) { print at, size }'
+}
+screenshot() {
+	d=$HOME/Pictures; f=$d/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png
+	mkdir -p "$d" || exit 1
+	a=$(awk '/active_border *=/ { split($0, x, /[()]/); print substr(x[2], 1, 6); exit }' "$C/hypr.conf")
+	case $1 in
+	region)	g=$(window_boxes | $PKG/bin/slurp -b 00000060 -c "${a:-ffffff}ff" -s 00000000 -w 2) || exit 0
+		sleep 0.2; set -- -g "$g" ;;
+	window)	g=$(ctl activewindow | awk '$1 == "at:" { at = $2 }
+		    $1 == "size:" { sub(/,/, "x", $2); print at, $2 }')
+		[ -n "$g" ] || { notify "No screenshot" "There is no window here."; exit 1; }
+		sleep 0.5; set -- -g "$g" ;;
+	screen)	sleep 0.5; set -- ;;	# the menu fades out first
+	*)	die "screenshot region|window|screen" ;;
+	esac
+	if $PKG/bin/grim "$@" "$f"; then
+		$PKG/bin/wl-copy --type image/png < "$f"
+		notify "Screenshot" "In the clipboard and in Pictures/${f##*/}" -i "$f"
+	else
+		notify "No screenshot" "It could not be saved." -u critical; exit 1
+	fi
+}
+
+# Copied texts are files in the session's own directory, the newest has the
+# highest number.  Nothing of it is left after the session.
+KEEP=50
+clipboard() {
+	b=${XDG_RUNTIME_DIR:?no session}/clipboard
+	case ${1:-} in
+	store)	# from wl-paste --watch: the text on stdin
+		umask 077; mkdir -p "$b"
+		# Password managers mark what nobody should keep.
+		case ${CLIPBOARD_STATE:-data} in data) ;; *) return ;; esac
+		n=$b/new; head -c 1048577 > "$n"
+		[ "$(wc -c < "$n")" -le 1048576 ] || { : > "$n"; return; }	# not half of it
+		[ "$(tr -d ' \t\n' < "$n" | head -c 1 | wc -c)" -gt 0 ] || return
+		for f in $(clips); do
+			cmp -s "$b/$f" "$n" && rm -f "${b:?}/${f:?}"
+		done
+		l=$(clips | head -1); mv "$n" "$b/$((${l:-0} + 1))"
+		for f in $(clips | sed "1,${KEEP}d"); do rm -f "${b:?}/${f:?}"; done ;;
+	clear)	for f in $(clips); do rm -f "${b:?}/${f:?}"; done
+		$PKG/bin/wl-copy --clear ;;
+	"")	[ -n "$(clips)" ] || { notify "Clipboard" "Nothing was copied yet."; return 0; }
+		c=$({
+			for f in $(clips); do
+				printf '󰅍|'
+				head -c 400 "$b/$f" | tr '|\n\t' '/  ' | awk '{ sub(/^ +/, ""); printf "%s", $0 }'
+				echo "|$f"
+			done
+			echo "󰆴|Forget all of it|clear"
+		} | pick "Clipboard  " --width 60)
+		case $c in
+		"")	return 1 ;;
+		clear)	clipboard clear ;;
+		*)	$PKG/bin/wl-copy < "$b/$c" ;;
+		esac ;;
+	*)	die "clipboard [clear]" ;;
+	esac
+}
+clips() { command ls "$b" 2> /dev/null | grep '^[0-9][0-9]*$' | sort -rn; }
 
 # The binds of keys.conf and of the user's configuration, as
 # "keys|description|dispatcher|argument".
@@ -506,6 +655,10 @@ EOT
 [main]
 include=$C/foot.ini
 EOT
+	first "$HOME/.config/fnott/fnott.ini" <<EOT
+# Notifications: the theme's colors and font; your own settings after it.
+include=$C/fnott.ini
+EOT
 	[ -e "$HOME/.vim/vimrc" ] || first "$HOME/.vimrc" <<EOT
 source \$VIMRUNTIME/defaults.vim
 source $C/colors.vim
@@ -518,7 +671,18 @@ EOT
 case "${1:-help}" in
 help|-h|--help) usage ;;
 prepare) prepare ;;
-start)	start_wallpaper; start_bar ;;
+start)	start_wallpaper; start_bar; start_notifications; start_clipboard; start_idle ;;
+lock)	lock ;;
+screenshot) screenshot "${2:-region}" ;;
+clipboard) clipboard "${2:-}" ;;
+notifications)
+	case "${2:-dismiss}" in
+	dismiss) $PKG/bin/fnottctl dismiss ;;
+	dismiss-all) $PKG/bin/fnottctl dismiss all ;;
+	*) die "notifications dismiss|dismiss-all" ;;
+	esac ;;
+choose)	# for fnott: the actions of a notification
+	$PKG/bin/fuzzel --config "$C/fuzzel.ini" --dmenu --only-match ;;
 menu)	menu "${2:-root}" ;;
 keys)	keys ;;
 theme)	case "${2:-}" in
@@ -547,13 +711,28 @@ set)	[ $# = 1 ] && { print settings; exit; }
 	"resolution "[1-9]*x[1-9]*)
 		case $3 in *[!0-9x]*) die "no such size: $3" ;; esac ;;
 	"theme "*) set_theme "$3"; exit ;;
+	"lock never"|"lock "[1-9]|"lock "[1-9][0-9]|"lock "[1-9][0-9][0-9])
+		put lock "$3"; session && start_idle; exit ;;
 	*) die "cannot set $2 to $3 (hyprminix help)" ;;
 	esac
 	put "$2" "$3"; write_settings
 	session && ctl reload > /dev/null ;;
 toggle)	case "${2:-}" in
 	animations|gaps) ;;
-	*) die "toggle animations|gaps" ;;
+	notifications)
+		if [ "$(get notifications)" = on ]; then
+			put notifications off
+			notify "Notifications are off" "Nothing is shown until you turn them on again."
+			sleep 2; $PKG/bin/fnottctl pause
+		else
+			put notifications on; $PKG/bin/fnottctl unpause
+			notify "Notifications are on"
+		fi
+		exit ;;
+	lock)	if [ "$(get lock)" = never ]; then put lock 5; else put lock never; fi
+		start_idle; notify "Lock when idle: $(minutes $(get lock))"
+		exit ;;
+	*) die "toggle animations|gaps|notifications|lock" ;;
 	esac
 	v=on; [ "$(get $2)" = on ] && v=off
 	put $2 $v; write_settings

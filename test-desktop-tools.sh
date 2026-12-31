@@ -1,0 +1,78 @@
+#!/bin/sh
+# test-desktop-tools.sh - gate for the desktop's lock screen, screenshots,
+# clipboard history and notifications: three guests at the same time, each
+# a snapshot of the desktop image (run-hyprland.sh prepare), with the keys
+# and the mouse from here.  What is checked: tests/desktop/tools.sh.
+#
+#   ./test-desktop-tools.sh [lock] [idle] [tools]
+#
+# NOPREPARE=1 reuses the image, SMP=<n> virtual CPUs (default 4), BOOTDIR as
+# for test-desktop.sh.  Logs and pictures: tests/last-tools-*.
+set -eu
+HERE=$(cd "$(dirname "$0")" && pwd)
+. "$HERE/paths.sh"
+IMG="$HERE/build/amd64/desktop/minix-desktop.img"
+BOOTDIR=${BOOTDIR:-$OBJROOT/obj.docker.amd64/destdir.amd64/boot/minix/.temp}
+[ -n "${NOPREPARE:-}" ] && [ -f "$IMG" ] || "$HERE/run-hyprland.sh" prepare
+W="$HERE/build/amd64/test-tools"; O="$HERE/tests/last-tools"
+mkdir -p "$W"; cp "$HERE/tests/desktop/tools.sh" "$W/"
+
+keys() {	# <text>: one sendkey for each letter
+	echo "$1" | sed 's/./&\n/g' | awk '
+	$0 == "" { next } $0 == " " { $0 = "spc" } $0 == "/" { $0 = "slash" }
+	{ printf "%ssendkey %s", s, $0; s = "; " } END { print "; sendkey ret" }'
+}
+# The pointer: into a corner, then to a place (flat acceleration: 1:1).
+# In small steps: QEMU's mouse holds about 500 pixels at a time.
+to() {
+	for i in 1 2 3 4 5; do printf 'mouse_move -300 -300; wait 100; '; done
+	x=$1 y=$2
+	while [ $x -gt 0 ] || [ $y -gt 0 ]; do
+		dx=$((x > 100 ? 100 : x)) dy=$((y > 100 ? 100 : y))
+		printf 'mouse_move %d %d; wait 100; ' $dx $dy
+		x=$((x - dx)) y=$((y - dy))
+	done
+}
+guest() {	# <mode>: rc in $W/<mode>.rc
+	OK="TOOLS-$(echo $1 | tr a-z A-Z)-OK"
+	rm -f "$O-$1.log" "$O-$1"-*.ppm; mkdir -p "$W/$1"; cp "$W/tools.sh" "$W/$1/"
+	"$MINIX_DIR/releasetools/x86_qemu.py" --arch amd64 --image "$IMG" \
+	    --bootdir "$BOOTDIR" --payload "$W/$1" --net --timeout 300 --mem 1024 \
+	    --smp "${SMP:-4}" --cmd "sh /mnt/tools.sh $1" --expect "$OK" \
+	    --expect HARNESS:DONE:0 --log "$O-$1.log" \
+	    --input "lock=sendkey meta_l-ctrl-l" --input "wrong=$(keys falsch)" \
+	    --input "right=$(keys geheim)" --input "term=sendkey meta_l-ret" \
+	    --input "menu=sendkey meta_l-spc" --input "cancel=sendkey esc" \
+	    --input "touch=$(keys 'touch /tmp/after')" \
+	    --input "touch2=$(keys 'touch /tmp/dead')" \
+	    --input "touch3=$(keys 'touch /tmp/open')" \
+	    --input "shift=sendkey shift" --input "empty=sendkey ret" \
+	    --input "shotlock=screendump $O-$1-lock.ppm" \
+	    --input "shotdead=screendump $O-$1-dead.ppm" \
+	    --input "screen=sendkey ctrl-print" --input "window=sendkey shift-print" \
+	    --input "region=sendkey print" --input "region2=sendkey meta_l-shift-s" \
+	    --input "click=$(to 500 400) mouse_button 1; wait 300; mouse_button 0" \
+	    --input "drag=$(to 300 300) mouse_button 1; wait 300; mouse_move 100 50; mouse_move 100 50; wait 300; mouse_button 0" \
+	    --input "shotnote=screendump $O-$1-note.ppm" \
+	    --input "history=sendkey meta_l-ctrl-v" --input "eins=$(keys eins)" \
+	    --input "shothist=screendump $O-$1-hist.ppm" \
+	    --input "dismiss=sendkey meta_l-comma" \
+	    --input "dismissall=sendkey meta_l-shift-comma" \
+	    --input "shottheme=screendump $O-$1-theme.ppm" > /dev/null
+}
+[ $# -gt 0 ] || set -- lock idle tools
+rc=0 p=
+for m; do guest $m & p="$p $!"; done
+for q in $p; do wait $q || rc=1; done
+for m; do grep -a '^TOOLS' "$O-$m.log" | tr -d '\r'; done
+# Behind the lock nothing of the session may be seen.
+if [ -f "$O-lock-dead.ppm" ]; then
+	python3 - "$O-lock-dead.ppm" <<'PY' && echo "TOOLS: ok   lock program gone: an empty screen" || { echo "TOOLS: FAIL lock program gone: something is on the screen"; rc=1; }
+import sys
+px = open(sys.argv[1], 'rb').read().split(b'\n', 3)[3]
+n = len(px) // 3
+same = sum(1 for i in range(0, n * 3, 3) if px[i:i + 3] == px[-3:])
+sys.exit(not (same > 0.998 * n and px[-3] < 100))	# the pointer may stay
+PY
+fi
+exit $rc

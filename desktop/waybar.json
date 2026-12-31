@@ -48,7 +48,7 @@
   },
   "custom/power": {
     "format": "󰐥",
-    "tooltip-format": "Power off, restart, log out (Super + Escape)",
+    "tooltip-format": "Lock, log out, restart, power off (Super + Escape)",
     "on-click": "/usr/pkg/bin/hyprminix menu system"
   }
 }
