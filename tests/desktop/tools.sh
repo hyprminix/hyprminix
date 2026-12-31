@@ -5,6 +5,7 @@
 #   lock    prints TOOLS-LOCK-OK
 #   idle    prints TOOLS-IDLE-OK (locks by itself after a minute)
 #   tools   prints TOOLS-TOOLS-OK
+#   term    prints TOOLS-TERM-OK (first steps, shell, btop, Neovim)
 S=/usr/pkg/bin/start-hyprland
 P=/usr/pkg/bin
 fails=0
@@ -30,7 +31,13 @@ locked() { waitfor 15 'runs swaylock' && sleep 2; }
 check "the session runs" "waitfor 60 '$S status > /dev/null' && waitfor 40 'runs waybar'"
 check "message bus, notifications, clipboard, idle daemon" \
 	"waitfor 20 'runs dbus-daemon && runs fnott && runs wl-paste && runs swayidle'"
+welcome() { ps -axo command | grep -q "^$P/foot .*--title=Welcome"; }
+check "the first steps at the first start" 'waitfor 20 welcome'
 sleep 3
+if [ $1 != term ]; then
+	$S ctl dispatch closewindow hyprminix > /dev/null
+	check "their window closes" "waitfor 10 '! welcome'"
+fi
 
 case "$1" in
 lock)
@@ -191,7 +198,70 @@ tools)
 	check "the session ends with its bus" "$S stop && waitfor 10 '! runs dbus-daemon'"
 	check "and with the clipboard programs" "waitfor 5 '! runs wl-paste && ! runs swayidle && ! runs fnott'"
 	$S > /dev/null; sleep 3
+	check "no first steps at the second start" '! welcome'
 	check "no old texts in a new session" '[ -z "$(ls $H 2> /dev/null)" ]' ;;
+term)
+	C=/usr/pkg/libexec/checkpw
+	usermod -p "$(pwhash geheim)" root
+	input shotwelcome; sleep 3
+	input three; sleep 3; input right; sleep 3; input own; sleep 3; input own
+	check "first steps, 3: desk's own password" \
+	    "waitfor 15 '[ \"\$(desk \"$C -w\")\" = desk ]' && desk 'printf Eigenes1 | $C'"
+	sleep 1; input empty; sleep 2; input empty
+	check "Return closes them" "waitfor 10 '! welcome'"
+
+	echo 'echo $SHELL $EDITOR $BAT_THEME > /tmp/shell' > /tmp/a
+	echo 'pwd > /tmp/z' > /tmp/b; echo 'cd /usr/pkg/share/fzf' > /tmp/c
+	sleep 2; input foot	# the Return key has to be up again
+	check "a terminal runs bash" "waitfor 20 '[ \$(clients foot) = 1 ] && [ -n \"\$(pids bash)\" ]'"
+	sleep 4; input shell
+	check "with the desktop's set-up" "waitfor 20 '[ -f /tmp/shell ]' && grep -q '^/usr/pkg/bin/bash nvim ansi\$' /tmp/shell"
+	sleep 1; input ctrlr; sleep 3; input findshell; sleep 3
+	rm -f /tmp/shell; input empty
+	check "Ctrl+R finds a command again" "waitfor 20 '[ -f /tmp/shell ]'"
+	sleep 1; input zoxide
+	check "cd with a part of the name" "waitfor 30 'grep -q ^/usr/pkg/share/fzf\$ /tmp/z 2> /dev/null'"
+	sleep 1; input ctrlt; sleep 3; input findkeys; sleep 3; input toz
+	check "Ctrl+T finds a file" "waitfor 20 'grep -q key-bindings.bash /tmp/z'"
+	sleep 1; input lt; sleep 5; input shotshell; sleep 3
+	check "no complaint in the shell" 'desk "bash -ic true" 2>&1 | grep -v "job control\|process group" | grep -c . | grep -q "^0$"'
+	$S ctl dispatch closewindow foot > /dev/null; sleep 1
+
+	desk "git init -q /home/desk/r && cd r && git config user.email a@b && git config user.name n && cp /usr/pkg/share/minix-desktop/nvim/init.lua x.lua && git add . && git commit -qm x && echo y >> x.lua"
+	check "prompt: branch and state" 'desk "cd r && STARSHIP_CONFIG=/usr/pkg/share/minix-desktop/shell/starship.toml starship prompt" | grep -q "master.*●"'
+	check "eza, bat, rg, fd, fzf" 'desk "cd r && eza --long --git . | grep -q x.lua && bat --color=always x.lua | grep -q mapleader && rg -q mapleader . && fd | fzf -f xlua | grep -q x.lua"'
+	check "Neovim starts without a complaint" '[ -z "$(desk "cd r && nvim --headless x.lua +\"sleep 4\" +\"mess\" +qa" 2>&1)" ]'
+	check "its plugins, the theme and the git state are there" \
+	    'desk "cd r && nvim --headless x.lua +\"sleep 4\" +\"lua print(MiniPick ~= nil, vim.g.colors_name, vim.b.minidiff_summary.add, vim.b.minigit_summary.head_name)\" +qa" 2>&1 | grep -q "true hyprminix 1 master"'
+	input editor
+	check "SUPER+SHIFT+N opens it" "waitfor 15 'ps -axo command | grep -q \"^$P/nvim\"'"
+	sleep 4; input shotnvim; sleep 3; input ctrlz; sleep 3
+	check "Ctrl+Z does not end it" 'ps -axo command | grep -q "^$P/nvim"'
+	input newfile; sleep 2; input write
+	check "a new file is written" "waitfor 10 'grep -q hallo /tmp/nv 2> /dev/null'"
+	input quit
+	check "and it ends" "waitfor 10 '! ps -axo command | grep -q \"^$P/nvim\"'"
+
+	input activity
+	check "SUPER+SHIFT+T opens btop" "waitfor 15 'runs btop'"
+	sleep 6; desk "hyprminix theme gruvbox"; input ctrlz; sleep 4
+	check "it survives a new theme and Ctrl+Z" 'runs btop'
+	input shotbtop; sleep 3; input q
+	check "q ends it" "waitfor 10 '! runs btop'"
+	echo 'echo $EDITOR > /tmp/editor' > /tmp/e.sh
+	$S ctl dispatch exec "sh /tmp/e.sh" > /dev/null
+	check "Neovim is the editor of the session" "waitfor 10 'grep -q ^nvim\$ /tmp/editor 2> /dev/null'"
+	input git
+	check "SUPER+SHIFT+G opens lazygit" "waitfor 15 'runs lazygit'"
+	sleep 3; input ctrlz; sleep 3
+	check "Ctrl+Z does not end it either" 'runs lazygit'
+	kill $(pids lazygit)
+
+	N=/home/desk/.config/nvim
+	rm $N/init.lua; desk "echo source /home/desk/.config/hyprminix/current/colors.vim > $N/init.vim; hyprminix prepare"
+	check "upgrade: the old init.vim is replaced" '[ ! -e $N/init.vim ] && grep -q minix-desktop/nvim $N/init.lua'
+	rm $N/init.lua; desk "echo set number > $N/init.vim; hyprminix prepare"
+	check "your own stays" '[ ! -e $N/init.lua ] && grep -q "set number" $N/init.vim' ;;
 esac
 check "no core files" '[ -z "$(ls /home/desk/core.* 2>/dev/null)" ]'
 echo "TOOLS: fails=$fails"

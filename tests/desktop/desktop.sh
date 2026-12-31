@@ -63,6 +63,8 @@ check "it runs as desk" '[ "$(owner /usr/pkg/bin/Hyprland)" = desk ]'
 check "wayland socket" "waitfor 30 'ls /tmp/xdg-desk/wayland-1 > /dev/null 2>&1'"
 sleep 5
 check "monitor Virtual-1" "$S ctl monitors | grep -q Virtual-1"
+check "first steps in a window" "waitfor 20 '$S ctl clients | grep -q \"title: Welcome\"'"
+$S ctl dispatch closewindow hyprminix > /dev/null; sleep 2
 echo; echo HARNESS:INPUT:shot2; sleep 4
 check "rc.d stop" "/etc/rc.d/hyprland stop && ! $S status > /dev/null"
 check "network up at boot (DHCP on em0)" \

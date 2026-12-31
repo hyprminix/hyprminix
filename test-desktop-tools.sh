@@ -1,10 +1,11 @@
 #!/bin/sh
 # test-desktop-tools.sh - gate for the desktop's lock screen, screenshots,
-# clipboard history and notifications: three guests at the same time, each
+# clipboard history, notifications, and the terminal's tools, Neovim and the
+# first steps: four guests at the same time, each
 # a snapshot of the desktop image (run-hyprland.sh prepare), with the keys
 # and the mouse from here.  What is checked: tests/desktop/tools.sh.
 #
-#   ./test-desktop-tools.sh [lock] [idle] [tools]
+#   ./test-desktop-tools.sh [lock] [idle] [tools] [term]
 #
 # NOPREPARE=1 reuses the image, SMP=<n> virtual CPUs (default 4), BOOTDIR as
 # for test-desktop.sh.  Logs and pictures: tests/last-tools-*.
@@ -17,9 +18,14 @@ BOOTDIR=${BOOTDIR:-$OBJROOT/obj.docker.amd64/destdir.amd64/boot/minix/.temp}
 W="$HERE/build/amd64/test-tools"; O="$HERE/tests/last-tools"
 mkdir -p "$W"; cp "$HERE/tests/desktop/tools.sh" "$W/"
 
+# x86_qemu.py takes a third of a second for each: keep texts short.
 keys() {	# <text>: one sendkey for each letter
 	echo "$1" | sed 's/./&\n/g' | awk '
 	$0 == "" { next } $0 == " " { $0 = "spc" } $0 == "/" { $0 = "slash" }
+	$0 == ":" { $0 = "shift-semicolon" } $0 == ";" { $0 = "semicolon" }
+	$0 == ">" { $0 = "shift-dot" } $0 == "$" { $0 = "shift-4" }
+	$0 == "-" { $0 = "minus" } $0 == "." { $0 = "dot" }
+	/^[A-Z_]$/ { $0 = $0 == "_" ? "shift-minus" : "shift-" tolower($0) }
 	{ printf "%ssendkey %s", s, $0; s = "; " } END { print "; sendkey ret" }'
 }
 # The pointer: into a corner, then to a place (flat acceleration: 1:1).
@@ -58,9 +64,26 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "shothist=screendump $O-$1-hist.ppm" \
 	    --input "dismiss=sendkey meta_l-comma" \
 	    --input "dismissall=sendkey meta_l-shift-comma" \
+	    --input "shotwelcome=screendump $O-$1-welcome.ppm" \
+	    --input "three=$(keys 3)" --input "own=$(keys Eigenes1)" \
+	    --input "foot=sendkey meta_l-alt-ret" \
+	    --input "shell=$(keys '. /tmp/a')" \
+	    --input "ctrlr=sendkey ctrl-r" --input "findshell=$(keys mpa)" \
+	    --input "zoxide=$(keys '. /tmp/c'); $(keys cd); $(keys 'cd fzf'); $(keys '. /tmp/b')" \
+	    --input "ctrlt=sendkey e; sendkey c; sendkey h; sendkey o; sendkey spc; sendkey ctrl-t" \
+	    --input "findkeys=$(keys keyb)" --input "toz=$(keys '>/tmp/z')" \
+	    --input "lt=$(keys 'lt ..')" \
+	    --input "shotshell=screendump $O-$1-shell.ppm" \
+	    --input "ctrlz=sendkey ctrl-z" --input "editor=sendkey meta_l-shift-n" \
+	    --input "shotnvim=screendump $O-$1-nvim.ppm" \
+	    --input "newfile=sendkey n; wait 500; sendkey i; $(keys hallo); sendkey esc" \
+	    --input "write=$(keys ':w /tmp/nv')" --input "quit=$(keys ':qa!' | sed 's/sendkey !/sendkey shift-1/')" \
+	    --input "activity=sendkey meta_l-shift-t" --input "q=sendkey q" \
+	    --input "shotbtop=screendump $O-$1-btop.ppm" \
+	    --input "git=sendkey meta_l-shift-g" \
 	    --input "shottheme=screendump $O-$1-theme.ppm" > /dev/null
 }
-[ $# -gt 0 ] || set -- lock idle tools
+[ $# -gt 0 ] || set -- lock idle tools term
 rc=0 p=
 for m; do guest $m & p="$p $!"; done
 for q in $p; do wait $q || rc=1; done

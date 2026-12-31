@@ -43,8 +43,10 @@ hyprminix - the HyprMinix desktop
                               ~/Pictures (region: draw one, or click a window)
   clipboard [clear]           what was copied before, to copy it again
   notifications [dismiss|dismiss-all]
-  open terminal|foot|browser|netsurf|editor|activity
-  show about|network|settings a small window with information
+  open terminal|foot|browser|netsurf|editor|activity|git
+  show about|network|settings|tools
+                              a small window with information
+  welcome                     the first steps
   close-all                   close all windows
 EOT
 }
@@ -228,6 +230,7 @@ apply_theme() {
 	for p in $(running waybar); do kill -USR2 $p; done
 	start_notifications
 	for p in $(running kitty); do kill -USR1 $p; done
+	for p in $(running btop); do kill -USR2 $p; done
 	# Vim looks itself: see templates/colors.vim.
 	for p in $(ps -axo user,pid,command | awk -v u="$(id -un)" '
 	    $1 == u && $3 ~ /(^|\/)nvim$/ { print $2 }'); do
@@ -341,7 +344,10 @@ EOT
 EOT
 		;;
 	learn) cat <<EOT
+󰋗|First steps|$SELF welcome
 󰌌|Keys|$SELF keys
+󰆍|Tools in the terminal|$SELF show tools
+󰷈|Neovim|$SELF open editor +Tutor
 󰖟|HyprMinix|$SELF open browser https://github.com/hyprminix/hyprminix
 󰖟|MINIX 3|$SELF open browser https://wiki.minix3.org
 󰋽|About this system|$SELF show about
@@ -530,6 +536,10 @@ run() {	# <command>: in a small floating terminal, which waits at the end
 	    > /dev/null 2>&1
 }
 have() { [ -x "$PKG/bin/$1" ]; }
+# A terminal program in foot, which closes with it.
+interm() {	# <title> <command...>
+	t=$1; shift; exec $PKG/bin/foot --title="$t" "$@" > $log 2>&1
+}
 editor() { for e in nvim vim; do have $e && { echo $PKG/bin/$e; return; }; done; echo /usr/bin/vi; }
 open() {
 	log=/tmp/$1-$(id -un).log
@@ -540,7 +550,10 @@ open() {
 	browser) shift; exec $PKG/bin/web "$@" ;;
 	netsurf) exec $PKG/bin/netsurf-fb -f wl > $log 2>&1 ;;
 	editor)	shift; exec $PKG/bin/foot "$(editor)" "$@" > $log 2>&1 ;;
-	activity) exec $PKG/bin/foot --title=Activity /usr/bin/top > $log 2>&1 ;;
+	activity) if have btop; then interm Activity $PKG/bin/btop
+		else interm Activity /usr/bin/top; fi ;;
+	git)	have lazygit || die "lazygit is not installed"
+		interm Git $PKG/bin/lazygit ;;
 	*) die "open what? (hyprminix help)" ;;
 	esac
 }
@@ -585,15 +598,98 @@ about() {
 EOT
 }
 
+tools() {
+	b=$(printf '\033[1;36m') z=$(printf '\033[0m')
+	cat <<EOT | sed "s/{/$b/g; s/}/$z/g"
+
+  {The shell (bash)}
+  {Ctrl+R}       search the commands you typed before
+  {Ctrl+T}       find a file and put its name into the command
+  {Alt+C}        find a directory and go there
+  {Up}, {Down}     commands that start like what you typed
+
+  {Commands}
+  {cd NAME}      also a part of the name of a directory you were in before
+  {ls}, {lt}, {lsa}  files; as a tree; with the hidden ones
+  {ff}           find a file, with a preview
+  {bat FILE}     show a file with colors
+  {rg TEXT}      search in all files here       {fd NAME}  find files by name
+  {n}, {n FILE}    edit in Neovim                 {open}     a file or web address
+  {btop}         processes and load             {lazygit}  git with a screen
+  {g}, {gcm TEXT}  git; commit with a message
+
+  {Neovim}       press {Space} and wait: it shows the commands
+  {Space Space}  find a file      {Space /}  search     {Space e}   explorer
+  {Space g g}    lazygit          {Ctrl+S}   save       {Space q q} quit
+
+  Your own additions: ~/.bashrc and ~/.config/nvim/init.lua
+EOT
+}
+
+# The first steps, in a terminal; by itself at the very first start.
+welcome() {
+	a=$(printf '\033[36m') b=$(printf '\033[1m') z=$(printf '\033[0m')
+	k=Super; [ "$(get mod)" = alt ] && k=Alt
+	while :; do
+		clear
+		cat <<EOT
+
+  ${b}Welcome to HyprMinix$z
+
+  Everything here works with the keyboard.  ${b}Super$z is the Windows key.
+
+  $a$k + Space$z          the menu: programs, settings, power off
+  $a$k + K$z              all the keys
+  $a$k + Return$z         a terminal
+  $a$k + Shift + B$z      the web browser
+  $a$k + W$z              close the window
+  $a$k + arrows$z         go to another window (with Shift: move it)
+  $a$k + 1, 2, 3 ...$z    another workspace (with Shift: take the window along)
+  $a$k + Ctrl + L$z       lock the screen
+
+  ${b}To set up now$z, if you like:
+
+   ${a}1$z  Keyboard layout: $(get keyboard)
+   ${a}2$z  Theme: $(title $(get theme))
+   ${a}3$z  Your own password, for the lock screen
+   ${a}4$z  Update the software
+   ${a}5$z  See the tools for the terminal
+
+EOT
+		printf "  A number, or Return to close: "
+		read x || return 0
+		case $x in
+		1) menu keyboard ;;
+		2) menu theme ;;
+		3) echo; password ;;
+		4) software upgrade; more ;;
+		5) clear; tools; more ;;
+		"") echo; echo "  This is in the menu too: Learn, First steps."; sleep 2; return 0 ;;
+		esac
+	done
+}
+more() { printf "\n  Press Return to go on "; read x; }
+password() {
+	u=$(id -un)
+	echo "  First the password of root (the administrator), then the new"
+	echo "  password for $u, twice: at least six characters, not only small"
+	echo "  letters."
+	echo
+	if su root -c "passwd $u"; then echo; echo "  This password unlocks the screen from now on."
+	else echo; echo "  Nothing was changed."; fi
+	more
+}
+
 show() {
 	case $1 in
-	about|network|settings) run "$SELF print $1" ;;
-	*) die "show about|network|settings" ;;
+	about|network|settings|tools) run "$SELF print $1" ;;
+	*) die "show about|network|settings|tools" ;;
 	esac
 }
 print() {
 	case $1 in
 	about) about ;;
+	tools) tools ;;
 	settings) for s in $(defaults | awk '{ print $1 }'); do echo "$s $(get $s)"; done ;;
 	network) echo; ifconfig -a | awk '
 		/^[a-z]/ { i = $1; sub(/:$/, "", i); next }
@@ -641,7 +737,7 @@ first() {	# <file>, contents on stdin; only if there is no such file
 prepare() {
 	umask 022
 	mkdir -p "$H/themes" "$C" || exit 1
-	[ -f "$H/settings" ] || defaults > "$H/settings"
+	[ -f "$H/settings" ] || { defaults > "$H/settings"; : > "$H/first-start"; }
 	write_settings
 	t=$(get theme)
 	theme_dir "$t" > /dev/null || { t=hyprminix; put theme $t; }
@@ -663,15 +759,38 @@ EOT
 source \$VIMRUNTIME/defaults.vim
 source $C/colors.vim
 EOT
-	[ -e "$HOME/.config/nvim/init.lua" ] || first "$HOME/.config/nvim/init.vim" <<EOT
-source $C/colors.vim
+	# Neovim takes one of the two files.  The init.vim of minix-desktop 2.0
+	# and 2.1 had this one line.
+	v=$HOME/.config/nvim/init
+	[ "$(cat "$v.vim" 2> /dev/null)" != "source $C/colors.vim" ] || rm -f "$v.vim"
+	[ -e "$v.vim" ] || first "$v.lua" <<EOT
+-- HyprMinix's set-up of Neovim; your own settings after it.
+dofile('$D/nvim/init.lua')
+EOT
+	first "$HOME/.bashrc" <<EOT
+# HyprMinix's set-up of the shell; your own settings after it.
+. $D/shell/bashrc
+EOT
+	mkdir -p "$HOME/.config/btop/themes"
+	ln -sf "$C/btop.theme" "$HOME/.config/btop/themes/hyprminix.theme"
+	first "$HOME/.config/btop/btop.conf" <<'EOT'
+color_theme = "hyprminix"
+theme_background = True
+update_ms = 2000
+proc_sorting = "cpu lazy"
+show_battery = False
+check_temp = False
 EOT
 }
 
 case "${1:-help}" in
 help|-h|--help) usage ;;
 prepare) prepare ;;
-start)	start_wallpaper; start_bar; start_notifications; start_clipboard; start_idle ;;
+start)	start_wallpaper; start_bar; start_notifications; start_clipboard; start_idle
+	[ ! -e "$H/first-start" ] || { rm -f "$H/first-start"; "$SELF" welcome; } ;;
+welcome) if [ -t 0 ]; then welcome
+	else exec $PKG/bin/foot --app-id=hyprminix --title=Welcome \
+	    "$SELF" welcome > /tmp/welcome-$(id -un).log 2>&1; fi ;;
 lock)	lock ;;
 screenshot) screenshot "${2:-region}" ;;
 clipboard) clipboard "${2:-}" ;;

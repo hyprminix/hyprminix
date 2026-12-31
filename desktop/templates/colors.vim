@@ -64,6 +64,7 @@ call s:hi('DiagnosticWarn', '{{yellow}}', 'NONE')
 call s:hi('DiagnosticInfo', '{{blue}}', 'NONE')
 call s:hi('DiagnosticHint', '{{cyan}}', 'NONE')
 delfunction s:hi
+if has('nvim') | doautocmd ColorScheme hyprminix | endif
 
 " Follow `hyprminix theme` in open editors: it sends SIGUSR1 to Neovim; Vim
 " would not look for a signal before the next key, it looks at this file.

@@ -28,6 +28,12 @@ CVE-2026-137992      base/expat               later      no release with a fix y
 CVE-2026-141595      base/expat               later      no release with a fix yet (2.11.0 is the newest)
 CVE-2026-141596      base/expat               later      no release with a fix yet (2.11.0 is the newest)
 CVE-2026-154739      base/sqlite              unaffected built without FTS5
+CVE-2026-162306      base/sqlite              unaffected built without FTS5
+CVE-2026-162307      base/sqlite              later      FTS4; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162305      base/sqlite              unaffected built without the R-Tree extension
+CVE-2026-162442      base/sqlite              later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162312      base/sqlite              later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162672      base/sqlite              later      no release with a fix yet (3.55.0 is the newest)
 CVE-2026-154740      base/sqlite              unaffected built without FTS5
 CVE-2026-161338      base/sqlite              unaffected built without FTS5
 CVE-2026-152923      base/sqlite              unaffected built without FTS5
@@ -39,6 +45,10 @@ CVE-2024-2467        base/openssl             unaffected a Perl module, not Open
 CVE-2026-120664      base/openssl             later      see ports/openssl
 CVE-2026-121481      base/openssl             later      see ports/openssl
 CVE-2026-95690       base/openssl             later      see ports/openssl
+CVE-2026-107495      base/openssl             later      see ports/openssl
+CVE-2026-133887      base/openssl             later      see ports/openssl
+CVE-2026-136763      base/openssl             later      see ports/openssl
+CVE-2026-72896       base/openssl             later      see ports/openssl
 CVE-2015-2305        base/nvi                 unaffected only on 32-bit systems
 TEMP-0496462-B3176F  base/nvi                 unaffected the installation script of the Debian package
 
@@ -84,6 +94,10 @@ CVE-2024-2467        ports/openssl            unaffected a Perl module, not Open
 CVE-2026-120664      ports/openssl            later      no release of 3.5 with a fix known yet
 CVE-2026-121481      ports/openssl            later      no release of 3.5 with a fix known yet
 CVE-2026-95690       ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-107495      ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-133887      ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-136763      ports/openssl            later      no release of 3.5 with a fix known yet
+CVE-2026-72896       ports/openssl            later      no release of 3.5 with a fix known yet
 CVE-2026-154739      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
 CVE-2026-154740      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
 CVE-2026-161338      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
@@ -91,6 +105,12 @@ CVE-2026-152923      ports/sqlite3            later      FTS5; no release with a
 CVE-2026-154741      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
 CVE-2026-154742      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
 CVE-2026-161339      ports/sqlite3            later      FTS5; no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162305      ports/sqlite3            later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162307      ports/sqlite3            later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162442      ports/sqlite3            later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162306      ports/sqlite3            later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162312      ports/sqlite3            later      no release with a fix yet (3.55.0 is the newest)
+CVE-2026-162672      ports/sqlite3            later      no release with a fix yet (3.55.0 is the newest)
 CVE-2026-156182      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
 CVE-2026-137067      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
 CVE-2026-137072      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
@@ -112,6 +132,7 @@ CVE-2026-18090       ports/gdk-pixbuf         unaffected built without the loade
 CVE-2026-147483      ports/python             later      update to 3.14.12 when it is there
 CVE-2025-15367       ports/python             later      update to 3.14.12 when it is there
 CVE-2026-19552       ports/python             later      update to 3.14.12 when it is there
+CVE-2026-159501      ports/python             later      update to 3.14.12 when it is there
 CVE-2024-51317       ports/netsurf            later      no newer release than 3.11
 CVE-2025-29699       ports/netsurf            later      no newer release than 3.11
 CVE-2025-45663       ports/netsurf            later      no newer release than 3.11
@@ -125,11 +146,17 @@ CVE-2014-5461        ports/lua                fixed      lua-5.1.5-minix.patch h
 CVE-2026-40393       ports/mesa               unaffected WebGPU is not built
 CVE-2026-50292       ports/libinput           unaffected a helper program for udev, which MINIX does not have
 CVE-2026-112271      ports/libdisplay-info    later      no release with a fix yet
+CVE-2026-53432       ports/fzf                fixed      0.73.1 has the fix
+CVE-2026-53433       ports/fzf                fixed      0.73.1 has the fix
+CVE-2026-121716      ports/fzf                fixed      0.74.5 has the fix
+CVE-2026-121717      ports/fzf                fixed      0.74.5 has the fix
+CVE-2026-115319      ports/fzf                fixed      0.77.0 has the fix (strings.Builder in maskActionContents)
+CVE-2024-41815       ports/starship           fixed      1.20.0 has the fix
 CVE-2023-37769       ports/pixman             unaffected in a test program, not in the library
 CVE-2024-32928       ports/curl               unaffected in Google's Nest devices, not in curl
 CVE-2026-113626      ports/glib               later      no release with a fix yet (2.90.3)
 CVE-2026-75466       ports/libjpeg-turbo      unaffected the PNG reader of cjpeg came later (Debian: never had it)
-TEMP-1153844-83400A  ports/dbus               unaffected in dbus-daemon, we only ship the library
+TEMP-1153844-83400A  ports/dbus               unaffected only of a system bus; the desktop has a session bus for its own user
 CVE-2026-121604      ports/wlroots            unaffected built without Xwayland
 CVE-2026-2436        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
 CVE-2026-4271        ports/libsoup3           unaffected in the HTTP server of libsoup, which only the remote inspector and WebDriver use; both are off
@@ -149,3 +176,19 @@ CVE-2025-9901        ports/libsoup3           later      no release with a fix y
 
 # --- Rust crates and Go modules
 RUSTSEC-2026-0620    rust/curve25519-dalek    later      mpkg: update to 5.1.0; only with AVX-512
+RUSTSEC-2024-0320    rust/yaml-rust           unaffected bat: unmaintained, no hole; it reads only syntax files
+RUSTSEC-2024-0449    rust/unsafe-libyaml      unaffected bat: unmaintained, no hole; it reads only syntax files
+RUSTSEC-2025-0141    rust/bincode             unaffected bat, zoxide: unmaintained, no hole; they read only their own files
+RUSTSEC-2026-0173    rust/proc-macro-error2   unaffected bat: unmaintained, no hole; only used while building
+RUSTSEC-2026-0542    rust/humantime           unaffected eza: unmaintained, no hole
+RUSTSEC-2026-0543    rust/chrono              unaffected eza: unmaintained, no hole
+RUSTSEC-2026-0574    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0575    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0576    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0577    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0578    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0579    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0580    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0581    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0582    rust/heapless            unaffected bat: only its String and Vec are used (faster-hex)
+RUSTSEC-2026-0706    rust/git2                unaffected eza does not call DiffBinaryFile::data()

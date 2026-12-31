@@ -48,6 +48,10 @@ unset LD_LIBRARY_PATH	# would beat the ports' RPATH (base libgcc_s stub)
 ulimit -c 0		# no core files of a crashed compositor
 ME=$(id -un)
 export XDG_RUNTIME_DIR=/tmp/xdg-$ME HOME=${HOME:-/root}
+# The desktop's shell, for programs that start one.
+[ "${SHELL:-/bin/sh}" != /bin/sh ] || [ ! -x /usr/pkg/bin/bash ] || export SHELL=/usr/pkg/bin/bash
+# lazygit and others start $EDITOR; MINIX's profiles say vi.
+[ "${EDITOR:-vi}" != vi ] || [ ! -x /usr/pkg/bin/nvim ] || export EDITOR=nvim
 export LANG=en_US.UTF-8	# foot and friends need a UTF-8 LC_CTYPE
 export WLR_RENDERER_ALLOW_SOFTWARE=1 WLR_DRM_NO_ATOMIC=1 \
 	WLR_DRM_NO_MODIFIERS=1 WLR_DRM_DEVICES=/dev/drm0
@@ -102,8 +106,8 @@ source = ~/.config/hyprminix/current/hypr.conf
 # bind describes it in the list of keys (Super+K).  Comments only at the
 # start of a line.  Examples:
 #
-#: Lazygit
-#bind = $mod SHIFT, G, exec, foot lazygit
+#: Files in Neovim
+#bind = $mod SHIFT, F, exec, foot nvim .
 #
 #decoration {
 #    rounding = 8

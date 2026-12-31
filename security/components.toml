@@ -337,6 +337,9 @@ none = "test programs and small libraries that no list knows; blacklist: see bsd
 
 [ports]
 atk = {nvd = ["gnome:atk"], pkgsrc = ["atk"]}
+bash = {nvd = ["gnu:bash"], debian = "bash", pkgsrc = ["bash"]}
+bat = {nvd = ["bat_project:bat", "sharkdp:bat"], pkgsrc = ["bat"], since = 2018, lock = ["src/bat-{version}/Cargo.lock"]}
+btop = {nvd = ["btop_project:btop", "aristocratos:btop"], pkgsrc = ["btop"], since = 2021}
 ca-certificates = {none = "data"}
 cairo = {nvd = ["cairographics:cairo", "redhat:cairo"], debian = "cairo", pkgsrc = ["cairo"]}
 cairomm = {nvd = ["cairographics:cairomm"], pkgsrc = ["cairomm"]}
@@ -344,6 +347,7 @@ cog = {nvd = ["igalia:cog"], cna = ["igalia cog", "wpe cog"], pkgsrc = ["cog"]}
 curl = {nvd = ["haxx:curl", "haxx:libcurl", "curl:curl", "curl:libcurl", "libcurl:libcurl", "daniel_stenberg:curl", "curl_project:curl"], debian = "curl", pkgsrc = ["curl"]}
 dbus = {nvd = ["freedesktop:dbus", "d-bus_project:d-bus", "d-bus:d-bus"], debian = "dbus", pkgsrc = ["dbus"]}
 dejavu-fonts = {none = "data"}
+eza = {nvd = ["eza:eza", "eza-community:eza", "eza.rocks:eza"], pkgsrc = ["eza"], since = 2023, lock = ["src/eza-{version}/Cargo.lock"]}
 fcft = {nvd = ["dnkl:fcft"], pkgsrc = ["fcft"]}
 fd = {nvd = ["sharkdp:fd"], pkgsrc = ["fd-find"], lock = ["src/fd-find-{version}/Cargo.lock"]}
 fmt = {nvd = ["fmt:fmt"], debian = "fmtlib", pkgsrc = ["fmtlib"]}
@@ -354,6 +358,7 @@ freetype = {nvd = ["freetype:freetype"], debian = "freetype", pkgsrc = ["freetyp
 fribidi = {nvd = ["gnu:fribidi"], debian = "fribidi", pkgsrc = ["fribidi"]}
 fuzzel = {nvd = ["dnkl:fuzzel"], pkgsrc = ["fuzzel"], since = 2022, words = ["nanosvg"]}
 fyi = {nvd = ["dnkl:fyi"], pkgsrc = ["fyi"], since = 2023}
+fzf = {nvd = ["fzf_project:fzf", "junegunn:fzf"], pkgsrc = ["fzf"], since = 2013, lock = ["src/fzf-{version}/go.mod"], gostd = true}
 gcc-runtime = {nvd = ["gnu:gcc", "gnu:libstdc\\+\\+", "gnu:libgcc"], debian = "gcc-13", pkgsrc = ["gcc13", "gcc13-libs"]}
 gdk-pixbuf = {nvd = ["gnome:gdk-pixbuf", "gnome:gdkpixbuf", "redhat:gdk_pixbuf"], debian = "gdk-pixbuf", pkgsrc = ["gdk-pixbuf2"]}
 git = {nvd = ["git-scm:git", "git:git", "git_project:git"], debian = "git", pkgsrc = ["git", "git-base"]}
@@ -399,6 +404,7 @@ llvm = {nvd = ["llvm:llvm", "llvm:clang"], cna = ["llvm", "llvm-project"], debia
 lua = {nvd = ["lua:lua"], debian = "lua5.1", pkgsrc = ["lua51"]}
 luv = {nvd = ["luvit:luv"], pkgsrc = ["lua51-luv"]}
 mesa = {nvd = ["mesa3d:mesa", "mesa_project:mesa", "brian_paul:mesa"], debian = "mesa", pkgsrc = ["MesaLib"]}
+mini-nvim = {nvd = ["nvim-mini:mini.nvim", "echasnovski:mini.nvim"], since = 2021}
 mpkg = {none = "our own code", lock = ["local/mpkg/Cargo.lock"]}
 mtdev = {nvd = ["freedesktop:mtdev"], pkgsrc = ["mtdev"]}
 neovim = {nvd = ["neovim:neovim"], debian = "neovim", pkgsrc = ["neovim"]}
@@ -417,6 +423,7 @@ simde = {none = "only headers for compilers"}
 slurp = {nvd = ["emersion:slurp"], pkgsrc = ["slurp"], since = 2018}
 spdlog = {nvd = ["gabime:spdlog"], debian = "spdlog", pkgsrc = ["spdlog"]}
 sqlite3 = {nvd = ["sqlite:sqlite", "ghost:sqlite3"], cna = ["sqlite", "sqlite3"], debian = "sqlite3", pkgsrc = ["sqlite3"]}
+starship = {nvd = ["starship:starship"], pkgsrc = ["starship"], since = 2019, lock = ["src/starship-{version}/Cargo.lock"]}
 swaybg = {nvd = ["swaywm:swaybg"], pkgsrc = ["swaybg"]}
 swayidle = {nvd = ["swaywm:swayidle"], pkgsrc = ["swayidle"], since = 2018}
 swaylock = {nvd = ["swaywm:swaylock"], cna = ["swaylock"], debian = "swaylock", pkgsrc = ["swaylock"]}
@@ -437,3 +444,5 @@ x11-compose = {none = "data"}
 xkeyboard-config = {none = "data"}
 xxhash = {nvd = ["cyan4973:xxhash"], pkgsrc = ["xxhash"]}
 zlib = {nvd = ["zlib:zlib"], debian = "zlib", pkgsrc = ["zlib"]}
+
+zoxide = {nvd = ["zoxide_project:zoxide", "ajeetdsouza:zoxide"], pkgsrc = ["zoxide"], since = 2020, lock = ["src/zoxide-{version}/Cargo.lock"]}

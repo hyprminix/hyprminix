@@ -74,7 +74,8 @@ it. If your host takes the Super (Windows) key for itself, click the menu
 button at the left of the bar and choose *Setup*, *Use Alt instead of
 Super for shortcuts*.
 
-**3. Use it:**
+**3. Use it:** at the first start a window shows the first steps: the most
+important keys, keyboard layout, theme, a password of your own, updates.
 
 | Keys | Action |
 |---|---|
@@ -82,13 +83,14 @@ Super for shortcuts*.
 | Super + K | all the keys (type to search) |
 | Super + Return | terminal (kitty); + Alt: a lighter one (foot) |
 | Super + Shift + B | web browser (cog, WPE WebKit); Ctrl+L address |
-| Super + Shift + N | editor |
+| Super + Shift + N | editor (Neovim) |
+| Super + Shift + G / T | git (lazygit) / processes and load (btop) |
 | Super + W | close the window |
 | Super + F / T | full screen / floating |
 | Super + arrows | move focus; + Shift: move the window |
 | Super + 1..0 | workspace 1 to 10; + Shift: move the window there |
 | Super + mouse drag | move (left button) / resize (right button) a window |
-| Super + Ctrl + T | theme: nine, for the desktop, the terminals and Vim together |
+| Super + Ctrl + T | theme: nine, for the desktop, the terminals, btop and Neovim together |
 | Super + Ctrl + L | lock the screen |
 | Print, or Super + Shift + S | screenshot: draw a region or click a window; Ctrl + Print: the screen |
 | Super + Ctrl + V | texts copied before, to copy one again |
@@ -99,6 +101,23 @@ The keys follow those of [Omarchy](https://omarchy.org). `hyprminix help`
 lists what the menu does as commands. Your own settings go into
 `~/.config/hypr/hyprland.conf`, own themes into
 `~/.config/hyprminix/themes/`; upgrades leave both alone.
+
+The terminals run `bash` with a prompt that shows the git branch (starship):
+
+| In the terminal | Action |
+|---|---|
+| Ctrl + R | search the commands typed before |
+| Ctrl + T / Alt + C | find a file for the command / a directory to go to |
+| `cd part` | also goes to a directory you were in before, by a part of its name |
+| `ls`, `lt`, `lsa` | files; as a tree; with the hidden ones (eza) |
+| `ff`, `rg text`, `fd name` | find a file with a preview; search in files; find by name |
+| `n`, `bat file`, `btop`, `lazygit` | edit; show with colors; processes; git |
+
+`hyprminix show tools` shows this list. Neovim comes with the keys of
+LazyVim, Omarchy's set-up: press Space and wait, and it shows the commands.
+Everything is in the packages; it downloads nothing. Your own additions go
+into `~/.bashrc` and `~/.config/nvim/init.lua`. MINIX has no job control:
+Ctrl + Z, `fg` and `bg` do nothing.
 
 The screen locks by itself after five minutes without a key or the mouse
 (*Setup*, *Lock when idle* changes that). The password chosen at the first
@@ -114,7 +133,7 @@ boot):
 ```sh
 su                       # root
 mpkg search editor       # what is there
-mpkg install neovim kitty ripgrep python
+mpkg install vim tig links python
 mpkg upgrade             # newer versions of what is installed
 mpkg help
 poweroff                 # shut down (or Super + Escape)
@@ -135,12 +154,14 @@ console back, `start-hyprland disable` keeps it from starting at boot.
 
 - **Desktop:** Hyprland 0.22 on wlroots, with Waybar, a menu for
   everything (fuzzel), nine themes, keyboard layouts, animations, a lock
-  screen, screenshots, clipboard history and notifications,
+  screen, screenshots, clipboard history, notifications and a first-steps
+  window,
   through Mesa 24's llvmpipe (software OpenGL with an LLVM JIT). Weston 14
   is also available.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
-  NetSurf web browsers, links; git, tig, lazygit, curl, vim, neovim,
-  ripgrep, fd, Python 3.
+  NetSurf web browsers, links; Neovim, set up with
+  highlighting, a file picker and git; bash with starship, fzf, zoxide,
+  eza, bat and btop; git, tig, lazygit, curl, vim, ripgrep, fd, Python 3.
 - **Languages:** gcc 13 (C, C++20) cross toolchain; Rust (target
   `x86_64-unknown-minix`, std); Go (`GOOS=minix`). Programs in all three
   run on MINIX.
@@ -205,7 +226,7 @@ captures:
 ```sh
 ./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
-NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps
 ```
 
 Logs and screen captures are `tests/last-*`.

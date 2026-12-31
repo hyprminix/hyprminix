@@ -1,0 +1,83 @@
+# HyprMinix's set-up of the shell (bash) in the desktop's terminals, after
+# Omarchy's.  Upgrades replace this file; ~/.bashrc loads it, and what you
+# write there wins.  `hyprminix show tools` explains the tools.
+case $- in *i*) ;; *) return ;; esac
+_d=/usr/pkg/share/minix-desktop/shell
+
+case :$PATH: in *:/usr/pkg/bin:*) ;; *) PATH=$PATH:/usr/pkg/bin ;; esac
+case :$PATH: in *:$HOME/.local/bin:*) ;; *) PATH=$HOME/.local/bin:$PATH ;; esac
+export PATH
+_have() { [ -x "/usr/pkg/bin/$1" ]; }
+
+shopt -s histappend checkwinsize
+HISTCONTROL=ignoreboth HISTSIZE=32768 HISTFILESIZE=32768
+# kitty wants to see every command (for the title).
+[ -z "${KITTY_WINDOW_ID:-}" ] || HISTCONTROL=ignoredups
+# MINIX has no job control: Ctrl+Z would end the program, not stop it.
+trap '' TSTP
+[ -e ~/.inputrc ] || bind -f $_d/inputrc
+
+# MINIX's /etc/profile and ~/.profile say vi.
+case ${EDITOR:-vi} in
+vi) if _have nvim; then export EDITOR=nvim; else export EDITOR=vi; fi ;;
+esac
+
+# Colors: those of the terminal, so that they follow the theme.
+export BAT_THEME=${BAT_THEME:-ansi}
+export FZF_DEFAULT_OPTS=${FZF_DEFAULT_OPTS---layout=reverse --height=50% --border --color=base16}
+
+if _have eza; then
+	# From a pipe, eza reads the names to list: then the plain ls.
+	ls() {
+		if [ -t 0 ]; then eza --long --header --group-directories-first --icons=auto "$@"
+		else command ls "$@"; fi
+	}
+	alias lsa='ls -a'
+	alias lt='eza --tree --level=2 --long --icons=auto --git'
+	alias lta='lt -a'
+fi
+if _have fzf; then
+	if _have fd; then
+		export FZF_DEFAULT_COMMAND=${FZF_DEFAULT_COMMAND-fd --type f --hidden --exclude .git}
+		export FZF_CTRL_T_COMMAND=${FZF_CTRL_T_COMMAND-$FZF_DEFAULT_COMMAND}
+		export FZF_ALT_C_COMMAND=${FZF_ALT_C_COMMAND-fd --type d --hidden --exclude .git}
+	fi
+	. /usr/pkg/share/fzf/completion.bash
+	. /usr/pkg/share/fzf/key-bindings.bash
+	alias ff="fzf --height=100% --preview 'bat --style=numbers --color=always {}'"
+fi
+
+# cd: a directory, or part of the name of one you were in before.
+if _have zoxide; then
+	eval "$(zoxide init bash)"
+	cd() {
+		if [ $# = 0 ]; then builtin cd ~
+		elif [ $# -gt 1 ] || [ -d "$1" ]; then builtin cd "$@"
+		else case $1 in
+			-*) builtin cd "$@" ;;
+			*) z "$1" 2> /dev/null && pwd || { echo "cd: no directory fits \"$1\"" >&2; return 1; } ;;
+			esac
+		fi
+	}
+fi
+alias ..='cd ..' ...='cd ../..' ....='cd ../../..'
+
+n() { if [ $# = 0 ]; then "$EDITOR" .; else "$EDITOR" "$@"; fi; }
+open() {
+	case ${1:?open what?} in
+	http:*|https:*|*.html|*.htm) (hyprminix open browser "$1" > /dev/null 2>&1 &) ;;
+	*) "$EDITOR" "$@" ;;
+	esac
+}
+alias g=git gcm='git commit -m' gcam='git commit -a -m' gcad='git commit -a --amend'
+compress() { tar -czf "${1%/}.tar.gz" "${1%/}"; }
+alias decompress='tar -xzf'
+
+if _have starship; then
+	[ -n "${STARSHIP_CONFIG:-}" ] || [ -e ~/.config/starship.toml ] ||
+	    export STARSHIP_CONFIG=$_d/starship.toml
+	eval "$(starship init bash)"
+else
+	PS1='\[\e[1;36m\]\w ❯\[\e[0m\] '
+fi
+unset _d; unset -f _have

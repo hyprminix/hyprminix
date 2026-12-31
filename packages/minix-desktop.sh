@@ -9,14 +9,15 @@
 # run-hyprland.sh builds the desktop image by installing this package.
 LOCAL=yes
 LOCAL_SRC=$RECIPE_DIR
-VERSION=2.1
+VERSION=2.2
 COMMENT="HyprMinix desktop: Hyprland session with a menu, themes and a web browser"
 HOMEPAGE=https://github.com/hyprminix/hyprminix
 LICENSE=2-clause-bsd
 CATEGORIES="meta-pkgs wayland"
 DEPENDS="hyprland kitty foot fuzzel waybar swaybg netsurf cog
  jetbrains-mono-nerd x11-compose dbus fnott fyi swaylock swayidle grim
- slurp wl-clipboard"
+ slurp wl-clipboard bash starship zoxide eza bat fzf fd ripgrep btop neovim
+ mini-nvim git lazygit"
 port_configure() { :; }
 port_build() { :; }
 port_install() {
@@ -33,6 +34,9 @@ port_install() {
 	    "$D/desktop/start.html" "$_s/"
 	install -m 644 "$D"/desktop/hypr/*.conf "$_s/hypr/"
 	install -m 644 "$D"/desktop/templates/* "$_s/templates/"
+	mkdir -p "$_s/shell" "$_s/nvim"
+	install -m 644 "$D"/desktop/shell/* "$_s/shell/"
+	install -m 644 "$D"/desktop/nvim/init.lua "$_s/nvim/"
 	install -m 644 "$D"/desktop/applications/*.desktop "$_s/applications/"
 	install -m 644 "$D/desktop/icons/index.theme" "$_s/icons/hicolor/"
 	install -m 644 "$D"/desktop/icons/*.svg "$_s/icons/hicolor/scalable/apps/"
