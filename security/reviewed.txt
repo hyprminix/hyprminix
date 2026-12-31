@@ -9,7 +9,25 @@
 
 
 # --- Base system: old programs
-*                    base/binutils            later      binutils 2.23.2 of 2013: read only files you trust with objdump, nm, ld etc.; replace the whole program (and remove this line)
+CVE-2026-90803       base/binutils            fixed      patches/0002-upstream-fixes.patch has upstream's fix
+CVE-2026-90828       base/binutils            fixed      patches/0002-upstream-fixes.patch has upstream's fix
+CVE-2026-91781       base/binutils            fixed      patches/0002-upstream-fixes.patch has upstream's fix
+CVE-2026-91782       base/binutils            fixed      patches/0002-upstream-fixes.patch has upstream's fix
+CVE-2026-3441        base/binutils            unaffected XCOFF (AIX) is not built
+CVE-2026-3442        base/binutils            unaffected XCOFF (AIX) is not built
+CVE-2026-18220       base/binutils            unaffected DLX is not built
+CVE-2026-140038      base/binutils            unaffected gprofng is not built
+CVE-2026-19548       base/binutils            unaffected needs a linker plugin; we have none, and our ld is static and cannot load one
+CVE-2026-90801       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-90802       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-90804       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-90829       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-90830       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-90831       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-91779       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-91780       base/binutils            later      no fix upstream yet: ld can crash on a damaged object file; link only files you trust (and remove this line with the next version)
+CVE-2026-6844        base/binutils            later      readelf can crash or use all memory with a damaged file; no fix in 2.47 according to Debian
+CVE-2026-6845        base/binutils            later      readelf can crash or use all memory with a damaged file; no fix in 2.47 according to Debian
 CVE-2011-0418        base/ftpd                unaffected our glob() has a limit for braces (GLOB_LIMIT_BRACE)
 CVE-2023-45198       base/ftpd                fixed      ftpcmd.y as in NetBSD: no answer to MLST and MLSD without argument before the login
 CVE-2016-6354        base/flex                fixed      flex.skl has the fix; scanners are made anew in every release build
