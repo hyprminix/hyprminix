@@ -10,6 +10,7 @@
 #           screensaver)
 #   soft    prints TOOLS-SOFT-OK (software menu with the repository on the
 #           test disk, updates in the bar, web apps)
+#   pdf     prints TOOLS-PDF-OK (the PDF viewer; an emoji in a web page)
 S=/usr/pkg/bin/start-hyprland
 P=/usr/pkg/bin
 fails=0
@@ -367,6 +368,52 @@ soft)
 	check "logins are kept" 'grep -q wikilogin /home/desk/.local/share/cog/cookies.sqlite'
 	desk "hyprminix webapp remove 'Mein Wiki'"
 	check "removed" '[ ! -e $A.desktop ] && [ ! -e $A.png ]' ;;
+pdf)
+	# The color of a point, as in "ff0000"; of the whole screen, 1024x768.
+	px() { desk "grim -g '$1,$2 1x1' -t ppm - | tail -c 3 | od -An -tx1" | tr -d ' \n'; }
+	F='/home/desk/Größe #1 50%.pdf'
+	cp /mnt/drei.pdf "$F"; cp /mnt/*.pdf /mnt/emoji.html /home/desk; chown desk /home/desk/*.*
+	(desk "hyprminix open file 'Größe #1 50%.pdf'" > /dev/null 2>&1 &)
+	check "a PDF file has a window of its own" "waitfor 30 '[ \$(clients org.hyprminix.pdf) = 1 ]'"
+	check "its first page is there" "waitfor 20 '[ \$(px 500 600) = ff0000 ]'"
+	check "the logins of the browser are not" \
+	    '[ -z "$(ps -axwwo command | grep "app-id=org.hyprminix.pdf" | grep cookie-jar)" ]'
+	input shotpdf; sleep 3
+	input n
+	check "n: the next page, without a click" "waitfor 10 '[ \$(px 500 600) = 00ff00 ]'"
+	input end
+	check "End: the last one" "waitfor 10 '[ \$(px 500 600) = 0000ff ]'"
+	input first
+	check "Home: the first one" "waitfor 10 '[ \$(px 500 600) = ff0000 ]'"
+	check "as wide as the window" '[ $(px 60 600) = ff0000 ]'
+	check "the window has the name of the file" '$S ctl clients | grep -q "title: Größe #1 50%.pdf"'
+	D="/home/desk/Downloads/Größe #1 50%"
+	input save
+	check "Ctrl+S saves it under its name" "waitfor 10 'cmp -s /mnt/drei.pdf \"$D.pdf\"'"
+	echo mine > "$D.pdf"; input save
+	check "once more: under a new one" "waitfor 10 'cmp -s /mnt/drei.pdf \"$D-1.pdf\"'"
+	check "and the old file stays" '[ "$(cat "$D.pdf")" = mine ]'
+	input smaller
+	check "Ctrl+minus: smaller" "waitfor 10 '[ \$(px 60 600) != ff0000 ]' && [ \$(px 500 400) = ff0000 ]"
+	input search
+	check "Ctrl+F finds a word on the last page" "waitfor 15 '[ \$(px 500 400) = 0000ff ]'"
+	sleep 1; input shotfind; sleep 3
+	(desk "hyprminix open file kaputt.pdf" > /dev/null 2>&1 &)
+	check "a second file, damaged: a second window" "waitfor 30 '[ \$(clients org.hyprminix.pdf) = 2 ]'"
+	sleep 5
+	check "both are still there" '[ $(clients org.hyprminix.pdf) = 2 ]'
+	$S ctl dispatch closewindow org.hyprminix.pdf > /dev/null; sleep 2
+	$S ctl dispatch closewindow org.hyprminix.pdf > /dev/null
+	check "closed" "waitfor 10 '[ \$(clients org.hyprminix.pdf) = 0 ]'"
+	$S ctl dispatch exec "$P/hyprminix open files /home/desk/drei.pdf" > /dev/null
+	waitfor 15 'runs yazi'; sleep 4; input empty
+	check "Return in the file manager opens one" "waitfor 30 '[ \$(clients org.hyprminix.pdf) = 1 ]'"
+	$S ctl dispatch closewindow org.hyprminix.pdf > /dev/null; sleep 2; input q; sleep 1
+	(desk "hyprminix open browser /home/desk/emoji.html" > /dev/null 2>&1 &)
+	yellow() { case $(px 512 330) in f[0-9a-f][b-f][0-9a-f][0-7][0-9a-f]) ;; *) false ;; esac; }
+	check "an emoji in a web page has colors" "waitfor 30 yellow"
+	check "a title of 18 kB does not end the browser" '$S ctl clients | grep -q "title: Smile öööö"'
+	input shotsmile; sleep 3 ;;
 esac
 check "no core files" '[ -z "$(ls /home/desk/core.* 2>/dev/null)" ]'
 echo "TOOLS: fails=$fails"

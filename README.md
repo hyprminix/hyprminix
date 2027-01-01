@@ -176,8 +176,8 @@ console back, `start-hyprland disable` keeps it from starting at boot.
   is also available.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
   NetSurf web browsers, links; Neovim, set up with
-  highlighting, a file picker and git; yazi (files) and swayimg
-  (pictures); bash with starship, fzf, zoxide,
+  highlighting, a file picker and git; yazi (files), swayimg
+  (pictures) and the PDF viewer of WebKit; bash with starship, fzf, zoxide,
   eza, bat and btop; git, tig, lazygit, curl, vim, ripgrep, fd, Python 3.
 - **Languages:** gcc 13 (C, C++20) cross toolchain; Rust (target
   `x86_64-unknown-minix`, std); Go (`GOOS=minix`). Programs in all three
@@ -243,7 +243,7 @@ captures:
 ```sh
 ./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
-NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, emoji, screensaver, software menu, web apps
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, PDF, emoji, screensaver, software menu, web apps
 ```
 
 Logs and screen captures are `tests/last-*`.

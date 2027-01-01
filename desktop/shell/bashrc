@@ -76,7 +76,7 @@ open() {
 	http:*|https:*|*.html|*.htm) (hyprminix open browser "$1" > /dev/null 2>&1 &) ;;
 	*) case $(file -bL --mime-type "$1") in
 	   inode/directory) y "$1" ;;
-	   image/*) (hyprminix open file "$1" > /dev/null 2>&1 &) ;;
+	   image/*|application/pdf) (hyprminix open file "$1" > /dev/null 2>&1 &) ;;
 	   *) "$EDITOR" "$@" ;;
 	   esac ;;
 	esac
