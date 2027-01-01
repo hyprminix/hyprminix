@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Manager
+Exec=/usr/pkg/bin/hyprminix open files
+Icon=hyprminix-files
+Categories=System;FileManager;

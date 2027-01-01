@@ -34,16 +34,26 @@ hyprminix - the HyprMinix desktop
   set mod super|alt           the key for the desktop's shortcuts
   set resolution WxH|auto     screen size, such as 1280x800
   set lock MINUTES|never      lock the screen when nobody uses the computer
-  toggle animations|gaps|notifications|lock
-                              on or off
+  set screensaver MINUTES|never
+                              the screensaver, before that
+  toggle animations|gaps|notifications|lock|updates
+                              on or off (updates: look for them twice a day)
   bar [toggle]                show or hide the bar
   lock                        lock the screen
   screenshot [region|window|screen]
                               a picture of it: into the clipboard and into
                               ~/Pictures (region: draw one, or click a window)
+  color                       copy the color of a point on the screen
+  emoji                       find an emoji and copy it
   clipboard [clear]           what was copied before, to copy it again
   notifications [dismiss|dismiss-all]
-  open terminal|foot|browser|netsurf|editor|activity|git
+  screensaver                 now; a key or the mouse ends it
+  open terminal|foot|browser|netsurf|editor|activity|git|files|pictures
+  open file FILE              with the program for it
+  software install|remove|upgrade|list
+                              choose packages from a list (in a terminal)
+  webapp add [NAME ADDRESS]   a website as a program with its own window
+  webapp remove [NAME]
   show about|network|settings|tools
                               a small window with information
   welcome                     the first steps
@@ -66,6 +76,8 @@ animations on
 gaps on
 notifications on
 lock 5
+screensaver 2
+updates on
 EOT
 }
 get() {	# <name>
@@ -145,8 +157,10 @@ start_wallpaper() {
 # Locks the screen when nobody touched keyboard and mouse for a while.
 start_idle() {
 	for p in $(running swayidle); do kill $p; done
-	m=$(get lock)
-	[ "$m" = never ] || ctl dispatch exec "$PKG/bin/swayidle timeout $((m * 60)) '$SELF lock' > /tmp/swayidle-$(id -un).log 2>&1" > /dev/null
+	m=$(get lock) v=$(get screensaver) a=
+	[ "$v" = never ] || a="timeout $((v * 60)) '$SELF screensaver idle'"
+	[ "$m" = never ] || a="$a timeout $((m * 60)) '$SELF lock'"
+	[ -z "$a" ] || ctl dispatch exec "$PKG/bin/swayidle $a > /tmp/swayidle-$(id -un).log 2>&1" > /dev/null
 }
 start_notifications() {
 	for p in $(running fnott); do kill $p; done
@@ -278,6 +292,7 @@ items() {
 󰀻|Programs|menu apps
 󰄄|Screenshot|menu screenshot
 󰅍|Clipboard|clipboard
+󰞅|Emoji|emoji
 󰏘|Appearance|menu appearance
 󰒓|Setup|menu setup
 󰏗|Software|menu software
@@ -289,6 +304,7 @@ EOT
 󰩭|Region or window|$SELF screenshot region
 󰖲|This window|$SELF screenshot window
 󰍹|Whole screen|$SELF screenshot screen
+󰈊|Color of a point|color
 EOT
 		;;
 	appearance) cat <<EOT
@@ -311,14 +327,16 @@ EOT
 󰘳|Use $other for shortcuts|$SELF set mod $new
 󰍹|Screen size: $(get resolution)|menu resolution
 󰌾|Lock when idle: $(minutes $(get lock))|menu lock
+󱄄|Screensaver: $(minutes $(get screensaver))|menu screensaver
 󰂚|Notifications: $(get notifications)|$SELF toggle notifications
 󰈀|Network|$SELF show network
 󰏫|Hyprland settings|$SELF edit $HOME/.config/hypr/hyprland.conf
 EOT
 		;;
-	lock)	now=$(get lock)
+	lock|screensaver)
+		now=$(get $1) i=󰌾; [ $1 = lock ] || i=󱄄
 		for m in 1 2 5 10 15 30 60 never; do
-			echo "󰌾|$(minutes $m)$(mark $m $now)|$SELF set lock $m"
+			echo "$i|$(minutes $m)$(mark $m $now)|$SELF set $1 $m"
 		done ;;
 	keyboard) now=$(get keyboard)
 		awk -v now="$now" -v self="$SELF" -v non="$NONLATIN" '
@@ -336,11 +354,17 @@ EOT
 		    1600x900 1680x1050 1920x1080 1920x1200; do
 			echo "󰍹|$r$(mark $r $now)|$SELF set resolution $r"
 		done ;;
-	software) cat <<EOT
+	software)
+		n=$(cat "$READY" 2> /dev/null | wc -l | tr -d ' ')
+		[ "$n" = 0 ] && n= || n=": $n ready"
+		cat <<EOT
 󰏗|Install|$SELF run software install
-󰚰|Update everything|$SELF run software upgrade
+󰚰|Update everything$n|$SELF run software upgrade
 󰆴|Remove|$SELF run software remove
 󰉹|What is installed|$SELF run software list
+󰀻|Add a web app|$SELF run webapp add
+󰆴|Remove a web app|webapp remove
+󰑐|Look for updates: $(get updates)|$SELF toggle updates
 EOT
 		;;
 	learn) cat <<EOT
@@ -355,6 +379,7 @@ EOT
 		;;
 	system) cat <<EOT
 󰌾|Lock|$SELF lock
+󱄄|Screensaver|screensaver
 󰍃|Log out (text console)|ctl dispatch exit
 󰜉|Restart|down -r
 󰐥|Power off|down -p
@@ -407,6 +432,7 @@ lock() {
 	*) hint="Password of $who" ;;
 	esac
 	n=0
+	end_screensaver
 	while :; do
 		$PKG/bin/swaylock -C "$C/swaylock" -i "$C/wallpaper" --hint "$hint" > $log 2>&1
 		case $? in
@@ -446,6 +472,40 @@ screenshot() {
 	else
 		notify "No screenshot" "It could not be saved." -u critical; exit 1
 	fi
+}
+
+# The color of the point one clicks.
+color() {
+	p=$($PKG/bin/slurp -p -b 00000000) || exit 0
+	c=$($PKG/bin/grim -g "$p" -t ppm - | tail -c 3 | od -An -tx1 | tr -d ' \n')
+	case $c in ??????) ;; *) notify "No color" "It could not be read." -u critical; exit 1 ;; esac
+	printf '#%s' "$c" | $PKG/bin/wl-copy
+	notify "#$c" "The color is in the clipboard."
+}
+
+# emoji.txt: "emoji|name|more words to find it with".
+emoji() {
+	e=$(sed '/^#/d' "$D/emoji.txt" | pick "Emoji  " --width 50 --match-mode=exact \
+	    --match-nth='{2} {3}' --accept-nth=1)
+	[ -n "$e" ] || return 1
+	printf '%s' "$e" | $PKG/bin/wl-copy
+	notify "$e  Copied" "Ctrl+V puts it into a text, Ctrl+Shift+V in a terminal."
+}
+
+# idle: when nobody uses the computer; not over the lock screen or a program
+# that fills the screen.
+SAVER=$PKG/libexec/hyprminix-saver
+saver_pids() { ps -axo pid,command | awk -v p="$SAVER" '$2 == p { print $1 }'; }
+end_screensaver() { for p in $(saver_pids); do kill $p; done; }
+screensaver() {
+	[ -z "$(saver_pids)" ] || return 0
+	if [ "${1:-}" = idle ]; then
+		[ -z "$(running swaylock)" ] || return 0
+		[ "$(ctl activewindow | awk '$1 == "fullscreen:" { print $2 }')" != 1 ] || return 0
+	fi
+	t=$(own logo.txt $D/logo.txt)
+	exec $PKG/bin/foot --app-id=hyprminix-screensaver --title=Screensaver \
+	    --fullscreen "$SAVER" "$t" > /tmp/saver-$(id -un).log 2>&1
 }
 
 # Copied texts are files in the session's own directory, the newest has the
@@ -530,9 +590,13 @@ keys() {
 
 # --- programs --------------------------------------------------------------
 
-run() {	# <command>: in a small floating terminal, which waits at the end
-	exec $PKG/bin/foot --app-id=hyprminix --title=HyprMinix \
-	    /bin/sh -c "$1; echo; printf 'Press Return to close '; read x" \
+# <command>: in a small floating terminal, which waits at the end, but not
+# when the command says with 9 that nothing was done.
+run() {
+	id=hyprminix
+	case $1 in *" software "*) id=hyprminix-software ;; esac
+	exec $PKG/bin/foot --app-id=$id --title=HyprMinix \
+	    /bin/sh -c "$1; [ \$? != 9 ] || exit 0; echo; printf 'Press Return to close '; read x" \
 	    > /dev/null 2>&1
 }
 have() { [ -x "$PKG/bin/$1" ]; }
@@ -554,28 +618,188 @@ open() {
 		else interm Activity /usr/bin/top; fi ;;
 	git)	have lazygit || die "lazygit is not installed"
 		interm Git $PKG/bin/lazygit ;;
+	files)	shift; have yazi || die "yazi is not installed"
+		EDITOR=${EDITOR:-$(editor)}; export EDITOR
+		log=/tmp/files-$(id -un).log
+		interm Files $PKG/bin/yazi "${@:-$HOME}" ;;
+	pictures) mkdir -p "$HOME/Pictures"
+		view --gallery "$HOME/Pictures" ;;
+	file)	open_file "${2:?file}" ;;
 	*) die "open what? (hyprminix help)" ;;
 	esac
 }
 
-# In a terminal; mpkg needs root.
-software() {
+# The pictures of the folder are there as well (arrow keys); the theme's
+# colors, unless there is a configuration of one's own.
+view() {
+	have swayimg || die "swayimg is not installed"
+	c=$C/swayimg
+	[ ! -f "$HOME/.config/swayimg/config" ] || c=$HOME/.config/swayimg/config
+	exec $PKG/bin/swayimg --config-file="$c" "$@" > /tmp/swayimg-$(id -un).log 2>&1
+}
+open_file() {
+	[ -e "$1" ] || die "$1 is not there"
+	[ ! -d "$1" ] || open files "$1"
+	case $(file -bL --mime-type "$1") in
+	image/svg*) open browser "$1" ;;
+	image/*) view --config=list.all=yes "$1" ;;
+	text/html|application/xhtml*) open browser "$1" ;;
+	text/*|*/json|*/javascript|*/xml|inode/x-empty) open editor "$1" ;;
+	*)	notify "No program for this file" "${1##*/}"; return 1 ;;
+	esac
+}
+
+# Websites as programs: the entry of the launcher, hyprminix-web-<id>.desktop,
+# holds all there is to know, its picture is <id>.png.  They share the
+# browser's logins.
+APPS=${XDG_DATA_HOME:-$HOME/.local/share}/applications
+webapp() {
 	case $1 in
-	list)	pkg_info | less -K; return ;;
-	install) echo "Install software"; echo
-		printf "Search for: "; read w; [ -n "$w" ] || return
-		c="mpkg search '$w' && printf '\nPackage to install (Return: none): ' && read p && [ -n \"\$p\" ] && mpkg install \"\$p\"" ;;
-	remove)	echo "Remove software"; echo
-		pkg_info | awk '{ sub(/-[0-9][^-]*$/, "", $1); print $1 }' | sort | column 2> /dev/null
-		printf "\nPackage to remove (Return: none): "; read w; [ -n "$w" ] || return
-		c="mpkg remove '$w'" ;;
-	upgrade) c="mpkg update && mpkg upgrade" ;;
+	add)	n=${2:-} u=${3:-}
+		if [ -z "$n" ]; then
+			echo "A website as a program: in the launcher, with its own window."; echo
+			printf "Name: "; read -r n; [ -n "$n" ] || return 9
+			printf "Address: "; read -r u; [ -n "$u" ] || return 9
+			echo
+		fi
+		case $u in
+		http://*|https://*) ;;
+		*://*|"") die "a web address is needed, such as example.org" ;;
+		*) u=https://$u ;;
+		esac
+		case $n$u in *[\\\|]*|*"
+"*) die "a name without | and \\" ;; esac
+		case $u in *[\ \"\']*) die "no spaces or quotes in the address" ;; esac
+		i=$(echo "$n" | tr A-Z a-z | tr -cs 'a-z0-9\n' - | sed 's/^-*//; s/-*$//')
+		[ -n "$i" ] || i=site-$(echo "$n" | cksum | cut -d ' ' -f 1)
+		mkdir -p "$APPS" || exit 1
+		f=$APPS/hyprminix-web-$i p=hyprminix-web
+		if webapp_picture "$u" "$f.png"; then p=$f.png; else rm -f "$f.png"; fi
+		cat > "$f.desktop" <<EOT
+[Desktop Entry]
+Type=Application
+Name=$n
+GenericName=Web App
+Exec=$SELF webapp open $i
+Icon=$p
+Categories=Network;
+X-HyprMinix-Address=$u
+EOT
+		echo "$n is in the launcher now (Super + Space, Programs)." ;;
+	open)	f=$APPS/hyprminix-web-${2:?}.desktop
+		u=$(sed -n 's/^X-HyprMinix-Address=//p' "$f") a=org.hyprminix.web.app-$2
+		[ -n "$u" ] || die "no web app $2"
+		if ctl clients | grep -q "class: $a\$"; then
+			ctl dispatch focuswindow "^($a)\$" > /dev/null
+		else exec $PKG/bin/web --app "$a" "$u"; fi ;;
+	remove)	i=
+		if [ -n "${2:-}" ]; then
+			for f in $(webapps); do [ "$(webapp_name $f)" != "$2" ] || i=$f; done
+			[ -n "$i" ] || die "no web app $2"
+		else
+			[ -n "$(webapps)" ] || { notify "Web apps" "There are none."; return 0; }
+			i=$(for f in $(webapps); do echo "󰖟|$(webapp_name $f)|$f"; done | pick "Remove  ")
+			[ -n "$i" ] || return 1
+		fi
+		n=$(webapp_name $i)
+		rm -f "$APPS/hyprminix-web-$i.desktop" "$APPS/hyprminix-web-$i.png"
+		if [ -t 1 ]; then echo "$n is gone."; else notify "$n is gone" "Its website is as before."; fi ;;
+	*)	die "webapp add|remove" ;;
+	esac
+}
+webapps() {	# their ids
+	for f in "$APPS"/hyprminix-web-*.desktop; do
+		[ -f "$f" ] && { f=${f##*/hyprminix-web-}; echo "${f%.desktop}"; }
+	done
+}
+webapp_name() { sed -n 's/^Name=//p' "$APPS/hyprminix-web-$1.desktop"; }
+# The website's own picture, if it has one in PNG: the one for telephones, or
+# one its page names.
+webapp_picture() {	# <address> <file>
+	get="$PKG/bin/curl -fsSL -m 15 --max-filesize 2000000 --proto =http,https"
+	o=$(echo "$1" | sed 's|^\([a-z]*://[^/?#]*\).*|\1|')
+	h=$($get "$1" 2> /dev/null | tr '\n' ' ' | tr '<' '\n' | awk -v o="$o" -v u="$1" '
+	function attr(name,  s) {
+		if (!match(tolower($0), "[ \t]" name "[ ]*=[ ]*(\"[^\"]*\"|'"'[^']*'"')")) return ""
+		s = substr($0, RSTART, RLENGTH); sub(/^[^=]*=[ ]*./, "", s)
+		return substr(s, 1, length(s) - 1)
+	}
+	tolower($0) ~ /^link[ \t]/ {
+		k = tolower(attr("rel")); h = attr("href"); z = attr("sizes") + 0
+		if (k !~ /(^| )(apple-touch-icon|icon)/ || h == "" || h ~ /[.](svg|ico)/) next
+		if (k ~ /apple/ && z == 0) z = 180
+		if (z > 256) z = 1
+		if (best == "" || z > size) { best = h; size = z }
+	}
+	END {
+		if (best == "") exit
+		if (best ~ /^\/\//) { sub(/:.*/, ":", o); print o best }
+		else if (best ~ /^\//) print o best
+		else if (best ~ /^https?:/) print best
+		else { sub(/[?#].*/, "", u); if (u != o) sub(/[^\/]*$/, "", u); else u = u "/"; print u best }
+	}')
+	# The page wrote $h: one address, and no option for curl.
+	for a in "$h" "$o/apple-touch-icon.png"; do
+		case $a in *[\ \	]*) continue ;; http://*|https://*) ;; *) continue ;; esac
+		$get -o "$2" "$a" 2> /dev/null || continue
+		[ "$(file -b --mime-type "$2")" = image/png ] && return 0
+	done
+	return 1
+}
+
+# In a terminal; mpkg needs root.
+# choose <text above the list>: fzf with lines "name<tab>what to show" on
+# stdin; prints the chosen names.
+choose() {
+	FZF_DEFAULT_OPTS='' $PKG/bin/fzf --multi --delimiter='	' --with-nth=2.. \
+	    --ansi --color=base16 --layout=reverse --height=100% --no-separator \
+	    --info=inline-right --prompt='  ' --pointer='▌' --marker='+ ' \
+	    --bind change:first \
+	    --header="$1" --header-first --preview "$PKG/bin/mpkg info {1}" \
+	    --preview-window='down,11,wrap,border-top' | cut -f 1
+}
+READY=${XDG_RUNTIME_DIR:-/tmp}/hyprminix-updates
+software() {
+	k="Tab: several   Return: go on   Esc: leave"
+	case $1 in
+	list)	pkg_info | less -K; return 9 ;;
+	install) echo "Reading the list of packages ..."
+		# What is not installed comes first.
+		w=$(mpkg table | awk -F'\t' '{
+			l = sprintf("%s\t%s \033[36m%-24s\033[0m%s", $1,
+			    ($2 == "-" ? " " : "\033[32m✓\033[0m"), $1, $7)
+			if ($2 == "-") print l; else have[n++] = l
+		}
+		END { for (i = 0; i < n; i++) print have[i] }' | choose "Install: type a name or what it is for.   $k")
+		[ -n "$w" ] || return 9
+		w=$(echo $w)	# one line, before the next uses it
+		c="mpkg -q update; mpkg install $w" ;;
+	remove)	# What others need goes with them; the desktop itself stays.
+		t=$(mpkg table | awk -F'\t' '
+			$2 != "-" && $6 == "" && $1 != "minix-desktop" && $1 != "mpkg" {
+				printf "%s\t\033[36m%-26s\033[0m%s\n", $1, $1, $7
+			}')
+		[ -n "$t" ] || { echo "There is nothing to remove: all packages are part of the desktop."; return; }
+		w=$(echo "$t" | choose "Remove.   $k")
+		[ -n "$w" ] || return 9
+		w=$(echo $w)
+		c="mpkg remove $w && mpkg autoremove" ;;
+	upgrade) w= c="mpkg update && mpkg upgrade"
+		echo "Looking for updates ..."
+		t=$(mpkg check) || return 1
+		echo; echo "$t"
+		case $t in *" -> "*) ;; *) software_done; return ;; esac ;;
 	*)	die "software install|remove|upgrade|list" ;;
 	esac
-	case ${w:-} in *[!A-Za-z0-9._+-]*) echo "Letters and digits only."; return 1 ;; esac
+	case $w in *[!A-Za-z0-9._+\ -]*) echo "A strange name: $w"; return 1 ;; esac
 	echo; echo "The password of root (the administrator) is needed."
 	su root -c "PATH=\$PATH:$PKG/bin:$PKG/sbin; $c"
+	rc=$?
+	software_done
+	return $rc
 }
+# The bar looks again.
+software_done() { for p in $(running waybar); do kill -USR2 $p; done; }
 
 about() {
 	. /etc/os-release 2> /dev/null
@@ -614,13 +838,17 @@ tools() {
   {ff}           find a file, with a preview
   {bat FILE}     show a file with colors
   {rg TEXT}      search in all files here       {fd NAME}  find files by name
-  {n}, {n FILE}    edit in Neovim                 {open}     a file or web address
+  {n}, {n FILE}    edit in Neovim
+  {y}            the file manager (yazi)        {open}     a file or web address
   {btop}         processes and load             {lazygit}  git with a screen
   {g}, {gcm TEXT}  git; commit with a message
 
   {Neovim}       press {Space} and wait: it shows the commands
   {Space Space}  find a file      {Space /}  search     {Space e}   explorer
   {Space g g}    lazygit          {Ctrl+S}   save       {Space q q} quit
+
+  {Files (yazi)} {arrows} go around     {Return} open    {Space}  choose
+  {y} copy  {x} cut  {p} paste  {d} to the trash  {a} new  {r} rename  {~} help
 
   Your own additions: ~/.bashrc and ~/.config/nvim/init.lua
 EOT
@@ -642,6 +870,7 @@ welcome() {
   $a$k + K$z              all the keys
   $a$k + Return$z         a terminal
   $a$k + Shift + B$z      the web browser
+  $a$k + Shift + F$z      your files
   $a$k + W$z              close the window
   $a$k + arrows$z         go to another window (with Shift: move it)
   $a$k + 1, 2, 3 ...$z    another workspace (with Shift: take the window along)
@@ -723,6 +952,21 @@ bar() {
 			printf "{\"text\":\"󰍛 %d%%\",\"tooltip\":\"Processor %d%%, memory %d of %d MB\"}\n",
 			    p, p, ($6 - $7) * $5 / 1048576, $6 * $5 / 1048576
 		}' ;;
+	updates) # a fresh list of packages twice a day, what is newer in it now
+		[ "$(get updates)" = on ] || { rm -f "$READY"; echo '{"text":""}'; return; }
+		l=${XDG_CACHE_HOME:-$HOME/.cache}/mpkg/pkg_summary.gz
+		if [ -n "$(find "$l" -mmin -720 2> /dev/null)" ] ||
+		    mpkg -q check > /dev/null 2>&1 || [ -f "$l" ]; then
+			mpkg table 2> /dev/null | awk -F'\t' '$2 ~ /[uU]/ { print $1, $3 }' > "$READY.new"
+			mv "$READY.new" "$READY"
+		fi
+		[ -f "$READY" ] || : > "$READY"
+		awk '{ n++; if (n <= 12) t = t "\\n" $1 " " $2 }
+		END {
+			if (n == 0) { print "{\"text\":\"\"}"; exit }
+			if (n > 12) t = t "\\n..."
+			printf "{\"text\":\"󰚰 %d\",\"tooltip\":\"%d update%s ready, click to install:%s\",\"class\":\"ready\"}\n", n, n, (n == 1 ? "" : "s"), t
+		}' "$READY" ;;
 	esac
 }
 
@@ -754,6 +998,23 @@ EOT
 	first "$HOME/.config/fnott/fnott.ini" <<EOT
 # Notifications: the theme's colors and font; your own settings after it.
 include=$C/fnott.ini
+EOT
+	first "$HOME/.config/yazi/yazi.toml" <<'EOT'
+# The file manager: programs to open files with (yazi-rs.github.io/docs).
+[mgr]
+ratio = [ 1, 3, 4 ]
+linemode = "size"
+
+[opener]
+open = [
+	{ run = "hyprminix open file %s1", desc = "Open", orphan = true, for = "unix" },
+]
+reveal = []
+
+[open]
+prepend_rules = [
+	{ mime = "text/html", use = [ "open", "edit" ] },
+]
 EOT
 	[ -e "$HOME/.vim/vimrc" ] || first "$HOME/.vimrc" <<EOT
 source \$VIMRUNTIME/defaults.vim
@@ -794,6 +1055,10 @@ welcome) if [ -t 0 ]; then welcome
 lock)	lock ;;
 screenshot) screenshot "${2:-region}" ;;
 clipboard) clipboard "${2:-}" ;;
+color)	color ;;
+emoji)	emoji ;;
+screensaver) screensaver "${2:-}" ;;
+webapp)	shift; webapp "$@" ;;
 notifications)
 	case "${2:-dismiss}" in
 	dismiss) $PKG/bin/fnottctl dismiss ;;
@@ -830,8 +1095,9 @@ set)	[ $# = 1 ] && { print settings; exit; }
 	"resolution "[1-9]*x[1-9]*)
 		case $3 in *[!0-9x]*) die "no such size: $3" ;; esac ;;
 	"theme "*) set_theme "$3"; exit ;;
-	"lock never"|"lock "[1-9]|"lock "[1-9][0-9]|"lock "[1-9][0-9][0-9])
-		put lock "$3"; session && start_idle; exit ;;
+	"lock never"|"lock "[1-9]|"lock "[1-9][0-9]|"lock "[1-9][0-9][0-9]|\
+	"screensaver never"|"screensaver "[1-9]|"screensaver "[1-9][0-9]|"screensaver "[1-9][0-9][0-9])
+		put "$2" "$3"; session && start_idle; exit ;;
 	*) die "cannot set $2 to $3 (hyprminix help)" ;;
 	esac
 	put "$2" "$3"; write_settings
@@ -851,7 +1117,10 @@ toggle)	case "${2:-}" in
 	lock)	if [ "$(get lock)" = never ]; then put lock 5; else put lock never; fi
 		start_idle; notify "Lock when idle: $(minutes $(get lock))"
 		exit ;;
-	*) die "toggle animations|gaps|notifications|lock" ;;
+	updates) v=on; [ "$(get updates)" = on ] && v=off
+		put updates $v; notify "Look for updates: $v"; software_done
+		exit ;;
+	*) die "toggle animations|gaps|notifications|lock|updates" ;;
 	esac
 	v=on; [ "$(get $2)" = on ] && v=off
 	put $2 $v; write_settings

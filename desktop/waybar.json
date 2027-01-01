@@ -12,6 +12,7 @@
     "clock"
   ],
   "modules-right": [
+    "custom/updates",
     "custom/network",
     "custom/cpu",
     "custom/power"
@@ -33,6 +34,12 @@
     "format": "{:%A %H:%M}",
     "tooltip-format": "{:%A %d %B %Y}",
     "interval": 60
+  },
+  "custom/updates": {
+    "exec": "/usr/pkg/bin/hyprminix bar updates",
+    "return-type": "json",
+    "interval": 600,
+    "on-click": "/usr/pkg/bin/hyprminix run software upgrade"
   },
   "custom/network": {
     "exec": "/usr/pkg/bin/hyprminix bar network",

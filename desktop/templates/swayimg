@@ -1,0 +1,19 @@
+# Made by `hyprminix theme` from the theme's colors: the image viewer.
+[general]
+app_id = swayimg
+[viewer]
+window = #{{background_strip}}ff
+transparency = #{{lighter_background_strip}}ff
+[slideshow]
+window = #{{background_strip}}ff
+[gallery]
+window = #{{background_strip}}ff
+background = #{{lighter_background_strip}}ff
+select = #{{selection_strip}}ff
+border_color = #{{accent_strip}}ff
+border_width = 3
+[font]
+name = JetBrainsMono Nerd Font
+size = 11
+color = #{{foreground_strip}}ff
+shadow = #{{background_strip}}c0
