@@ -641,6 +641,10 @@ open_file() {
 	[ -e "$1" ] || die "$1 is not there"
 	[ ! -d "$1" ] || open files "$1"
 	case $(file -bL --mime-type "$1") in
+	# WebKit's viewer, each file in a window of its own.
+	application/pdf)
+		case $1 in /*) f=$1 ;; *) f=$PWD/$1 ;; esac
+		exec $PKG/bin/web --view org.hyprminix.pdf.p$$ "$f" ;;
 	image/svg*) open browser "$1" ;;
 	image/*) view --config=list.all=yes "$1" ;;
 	text/html|application/xhtml*) open browser "$1" ;;
@@ -1014,6 +1018,11 @@ reveal = []
 [open]
 prepend_rules = [
 	{ mime = "text/html", use = [ "open", "edit" ] },
+]
+
+[plugin]
+prepend_previewers = [
+	{ mime = "application/pdf", run = "file" },
 ]
 EOT
 	[ -e "$HOME/.vim/vimrc" ] || first "$HOME/.vimrc" <<EOT

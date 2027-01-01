@@ -1,12 +1,12 @@
 #!/bin/sh
 # test-desktop-tools.sh - gate for the desktop's lock screen, screenshots,
 # clipboard history, notifications, the terminal's tools, Neovim and the first
-# steps, the file manager, pictures, emoji, screensaver, the software menu
+# steps, the file manager, pictures, PDF, emoji, screensaver, the software menu
 # and web apps: six guests at the same time, each
 # a snapshot of the desktop image (run-hyprland.sh prepare), with the keys
 # and the mouse from here.  What is checked: tests/desktop/tools.sh.
 #
-#   ./test-desktop-tools.sh [lock] [idle] [tools] [term] [files] [soft]
+#   ./test-desktop-tools.sh [lock] [idle] [tools] [term] [files] [soft] [pdf]
 #
 # NOPREPARE=1 reuses the image, SMP=<n> virtual CPUs (default 4), BOOTDIR as
 # for test-desktop.sh.  Logs and pictures: tests/last-tools-*.
@@ -47,6 +47,7 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	rm -f "$O-$1.log" "$O-$1"-*.ppm; mkdir -p "$W/$1"; cp "$W/tools.sh" "$W/$1/"
 	[ $1 != soft ] || python3 "$HERE/tests/desktop/softrepo.py" "$PORTS_DIR" \
 	    "$W/soft" "$NEW" $UP "$HERE/desktop/themes/nord/1.png"
+	[ $1 != pdf ] || python3 "$HERE/tests/desktop/mkpdf.py" "$W/pdf"
 	"$MINIX_DIR/releasetools/x86_qemu.py" --arch amd64 --image "$IMG" \
 	    --bootdir "$BOOTDIR" --payload "$W/$1" --net --timeout 300 --mem 1024 \
 	    --smp "${SMP:-4}" --cmd "sh /mnt/tools.sh $1" --expect "$OK" \
@@ -95,6 +96,13 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "findnew=$(keys "${NEW% *}" | sed 's/; sendkey ret$//')" --input "yes=$(keys y)" \
 	    --input "secondnew=sendkey tab; wait 300; sendkey ctrl-u; wait 300; $(keys "${NEW#* }" | sed 's/; sendkey ret$//'); wait 800; sendkey tab" \
 	    --input "tabs=sendkey tab; wait 300; sendkey tab" \
+	    --input "n=sendkey n" --input "end=sendkey end" \
+	    --input "smaller=sendkey ctrl-minus; wait 400; sendkey ctrl-minus; wait 400; sendkey ctrl-minus; wait 400; sendkey ctrl-minus" \
+	    --input "first=sendkey home" --input "save=sendkey ctrl-s" \
+	    --input "search=sendkey ctrl-f; wait 800; $(keys dritte)" \
+	    --input "shotpdf=screendump $O-$1-pdf.ppm" \
+	    --input "shotfind=screendump $O-$1-find.ppm" \
+	    --input "shotsmile=screendump $O-$1-smile.ppm" \
 	    --input "programs=sendkey meta_l-alt-spc" --input "wiki=$(keys wiki | sed 's/; sendkey ret$//')" \
 	    --input "shotfiles=screendump $O-$1-files.ppm" \
 	    --input "shotnew=screendump $O-$1-new.ppm" \
@@ -112,7 +120,7 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "shotapp=screendump $O-$1-app.ppm" \
 	    --input "shottheme=screendump $O-$1-theme.ppm" > /dev/null
 }
-[ $# -gt 0 ] || set -- lock idle tools term files soft
+[ $# -gt 0 ] || set -- lock idle tools term files soft pdf
 rc=0 p=
 for m; do guest $m & p="$p $!"; done
 for q in $p; do wait $q || rc=1; done
