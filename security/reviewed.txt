@@ -212,3 +212,4 @@ RUSTSEC-2026-0582    rust/heapless            unaffected bat: only its String an
 RUSTSEC-2026-0706    rust/git2                unaffected eza does not call DiffBinaryFile::data()
 RUSTSEC-2026-0752    rust/zbus                unaffected starship: built without the feature that uses it, not in the program
 CVE-2026-163653      ports/kitty              unaffected the ssh kitten needs an ssh program, MINIX and minix-ports have none; look again when there is one
+RUSTSEC-2024-0436    rust/paste               unaffected yazi: only a notice that nobody maintains it; it is a macro that runs at build time

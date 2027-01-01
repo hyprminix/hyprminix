@@ -62,11 +62,23 @@ if _have zoxide; then
 fi
 alias ..='cd ..' ...='cd ../..' ....='cd ../../..'
 
+# The file manager; the shell goes where you were in it when you left.
+y() {
+	local d f
+	f=$(mktemp /tmp/yazi-XXXXXX) || return
+	yazi --cwd-file="$f" "$@"
+	d=$(cat "$f"); rm -f "$f"
+	[ -z "$d" ] || [ "$d" = "$PWD" ] || builtin cd -- "$d"
+}
 n() { if [ $# = 0 ]; then "$EDITOR" .; else "$EDITOR" "$@"; fi; }
 open() {
 	case ${1:?open what?} in
 	http:*|https:*|*.html|*.htm) (hyprminix open browser "$1" > /dev/null 2>&1 &) ;;
-	*) "$EDITOR" "$@" ;;
+	*) case $(file -bL --mime-type "$1") in
+	   inode/directory) y "$1" ;;
+	   image/*) (hyprminix open file "$1" > /dev/null 2>&1 &) ;;
+	   *) "$EDITOR" "$@" ;;
+	   esac ;;
 	esac
 }
 alias g=git gcm='git commit -m' gcam='git commit -a -m' gcad='git commit -a --amend'

@@ -1,11 +1,12 @@
 #!/bin/sh
 # test-desktop-tools.sh - gate for the desktop's lock screen, screenshots,
-# clipboard history, notifications, and the terminal's tools, Neovim and the
-# first steps: four guests at the same time, each
+# clipboard history, notifications, the terminal's tools, Neovim and the first
+# steps, the file manager, pictures, emoji, screensaver, the software menu
+# and web apps: six guests at the same time, each
 # a snapshot of the desktop image (run-hyprland.sh prepare), with the keys
 # and the mouse from here.  What is checked: tests/desktop/tools.sh.
 #
-#   ./test-desktop-tools.sh [lock] [idle] [tools] [term]
+#   ./test-desktop-tools.sh [lock] [idle] [tools] [term] [files] [soft]
 #
 # NOPREPARE=1 reuses the image, SMP=<n> virtual CPUs (default 4), BOOTDIR as
 # for test-desktop.sh.  Logs and pictures: tests/last-tools-*.
@@ -39,9 +40,13 @@ to() {
 		x=$((x - dx)) y=$((y - dy))
 	done
 }
+# For "soft": two packages that the image does not have, and one that it has.
+NEW="links tig" UP=fyi
 guest() {	# <mode>: rc in $W/<mode>.rc
 	OK="TOOLS-$(echo $1 | tr a-z A-Z)-OK"
 	rm -f "$O-$1.log" "$O-$1"-*.ppm; mkdir -p "$W/$1"; cp "$W/tools.sh" "$W/$1/"
+	[ $1 != soft ] || python3 "$HERE/tests/desktop/softrepo.py" "$PORTS_DIR" \
+	    "$W/soft" "$NEW" $UP "$HERE/desktop/themes/nord/1.png"
 	"$MINIX_DIR/releasetools/x86_qemu.py" --arch amd64 --image "$IMG" \
 	    --bootdir "$BOOTDIR" --payload "$W/$1" --net --timeout 300 --mem 1024 \
 	    --smp "${SMP:-4}" --cmd "sh /mnt/tools.sh $1" --expect "$OK" \
@@ -81,9 +86,33 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "activity=sendkey meta_l-shift-t" --input "q=sendkey q" \
 	    --input "shotbtop=screendump $O-$1-btop.ppm" \
 	    --input "git=sendkey meta_l-shift-g" \
+	    --input "files=sendkey meta_l-shift-f" --input "proj=sendkey down; wait 500; sendkey right" \
+	    --input "copyfile=sendkey down; sendkey y; sendkey up; sendkey right; sendkey p" \
+	    --input "trash=sendkey g; sendkey g; sendkey d; wait 800; sendkey y" \
+	    --input "emoji=sendkey meta_l-ctrl-e" --input "rocket=$(keys rocket | sed 's/; sendkey ret$//')" \
+	    --input "color=sendkey meta_l-print" --input "nudge=mouse_move 20 20" \
+	    --input "software=sendkey meta_l-spc; wait 1500; $(keys software); wait 1500; sendkey ret" \
+	    --input "findnew=$(keys "${NEW% *}" | sed 's/; sendkey ret$//')" --input "yes=$(keys y)" \
+	    --input "secondnew=sendkey tab; wait 300; sendkey ctrl-u; wait 300; $(keys "${NEW#* }" | sed 's/; sendkey ret$//'); wait 800; sendkey tab" \
+	    --input "tabs=sendkey tab; wait 300; sendkey tab" \
+	    --input "programs=sendkey meta_l-alt-spc" --input "wiki=$(keys wiki | sed 's/; sendkey ret$//')" \
+	    --input "shotfiles=screendump $O-$1-files.ppm" \
+	    --input "shotnew=screendump $O-$1-new.ppm" \
+	    --input "shotprev=screendump $O-$1-prev.ppm" \
+	    --input "shotview=screendump $O-$1-view.ppm" \
+	    --input "shotgallery=screendump $O-$1-gallery.ppm" \
+	    --input "shotemoji=screendump $O-$1-emoji.ppm" \
+	    --input "shotsaver=screendump $O-$1-saver.ppm" \
+	    --input "shotbar=screendump $O-$1-bar.ppm" \
+	    --input "shotsoft=screendump $O-$1-soft.ppm" \
+	    --input "shotfound=screendump $O-$1-found.ppm" \
+	    --input "shotup=screendump $O-$1-up.ppm" \
+	    --input "shotremove=screendump $O-$1-remove.ppm" \
+	    --input "shotlaunch=screendump $O-$1-launch.ppm" \
+	    --input "shotapp=screendump $O-$1-app.ppm" \
 	    --input "shottheme=screendump $O-$1-theme.ppm" > /dev/null
 }
-[ $# -gt 0 ] || set -- lock idle tools term
+[ $# -gt 0 ] || set -- lock idle tools term files soft
 rc=0 p=
 for m; do guest $m & p="$p $!"; done
 for q in $p; do wait $q || rc=1; done

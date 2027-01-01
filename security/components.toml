@@ -410,6 +410,7 @@ mtdev = {nvd = ["freedesktop:mtdev"], pkgsrc = ["mtdev"]}
 neovim = {nvd = ["neovim:neovim"], debian = "neovim", pkgsrc = ["neovim"]}
 netsurf = {nvd = ["netsurf-browser:netsurf"], debian = "netsurf", pkgsrc = ["netsurf"]}
 nghttp2 = {nvd = ["nghttp2:nghttp2"], debian = "nghttp2", pkgsrc = ["nghttp2"]}
+noto-color-emoji = {none = "data"}
 openssl = {nvd = ["openssl:openssl"], debian = "openssl", pkgsrc = ["openssl"]}
 os-pc = {none = "our own code"}
 pango = {nvd = ["gnome:pango", "pango:pango"], debian = "pango1.0", pkgsrc = ["pango"]}
@@ -426,6 +427,7 @@ sqlite3 = {nvd = ["sqlite:sqlite", "ghost:sqlite3"], cna = ["sqlite", "sqlite3"]
 starship = {nvd = ["starship:starship"], pkgsrc = ["starship"], since = 2019, lock = ["src/starship-{version}/Cargo.lock"]}
 swaybg = {nvd = ["swaywm:swaybg"], pkgsrc = ["swaybg"]}
 swayidle = {nvd = ["swaywm:swayidle"], pkgsrc = ["swayidle"], since = 2018}
+swayimg = {nvd = ["artemsen:swayimg", "swayimg_project:swayimg"], pkgsrc = ["swayimg"], since = 2020}
 swaylock = {nvd = ["swaywm:swaylock"], cna = ["swaylock"], debian = "swaylock", pkgsrc = ["swaylock"]}
 tig = {nvd = ["jonas:tig"], pkgsrc = ["tig"]}
 tllist = {none = "one header"}
@@ -443,6 +445,7 @@ wpewebkit = {nvd = ["wpewebkit:wpe_webkit", "webkitgtk:webkitgtk", "webkitgtk:we
 x11-compose = {none = "data"}
 xkeyboard-config = {none = "data"}
 xxhash = {nvd = ["cyan4973:xxhash"], pkgsrc = ["xxhash"]}
+yazi = {nvd = ["sxyazi:yazi", "yazi-rs:yazi"], pkgsrc = ["yazi"], since = 2023, lock = ["src/yazi-{version}/Cargo.lock"]}
 zlib = {nvd = ["zlib:zlib"], debian = "zlib", pkgsrc = ["zlib"]}
 
 zoxide = {nvd = ["zoxide_project:zoxide", "ajeetdsouza:zoxide"], pkgsrc = ["zoxide"], since = 2020, lock = ["src/zoxide-{version}/Cargo.lock"]}

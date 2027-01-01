@@ -33,6 +33,7 @@ window#waybar {
 
 #workspaces button:hover,
 #custom-menu:hover,
+#custom-updates:hover,
 #custom-network:hover,
 #custom-cpu:hover,
 #custom-power:hover {
@@ -48,9 +49,14 @@ window#waybar {
   color: @bright;
 }
 
+#custom-updates,
 #custom-network,
 #custom-cpu {
   padding: 0 9px;
+}
+
+#custom-updates {
+  color: @accent;
 }
 
 #custom-network.down {

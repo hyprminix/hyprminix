@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pictures
+GenericName=Image Viewer
+Exec=/usr/pkg/bin/hyprminix open pictures
+Icon=hyprminix-pictures
+Categories=Graphics;Viewer;

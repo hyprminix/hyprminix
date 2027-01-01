@@ -6,6 +6,10 @@
 #   idle    prints TOOLS-IDLE-OK (locks by itself after a minute)
 #   tools   prints TOOLS-TOOLS-OK
 #   term    prints TOOLS-TERM-OK (first steps, shell, btop, Neovim)
+#   files   prints TOOLS-FILES-OK (file manager, pictures, emoji, color,
+#           screensaver)
+#   soft    prints TOOLS-SOFT-OK (software menu with the repository on the
+#           test disk, updates in the bar, web apps)
 S=/usr/pkg/bin/start-hyprland
 P=/usr/pkg/bin
 fails=0
@@ -115,6 +119,9 @@ EOT
 	check "the window has the keyboard" "waitfor 10 '[ -f /tmp/open ]'" ;;
 idle)
 	desk "hyprminix set lock 1"
+	check "idle daemon: screensaver and lock screen" \
+	    "waitfor 5 'ps -axwwo command | grep -q \"^$P/swayidle timeout 120 .*screensaver idle timeout 60 \"'"
+	desk "hyprminix set screensaver never"
 	check "idle daemon started again: one minute" \
 	    "waitfor 5 'ps -axo command | grep -q \"^$P/swayidle timeout 60 \"'"
 	sleep 40
@@ -147,6 +154,7 @@ tools)
 	check "Escape: none" "waitfor 5 '! runs slurp' && sleep 1 && [ \$(count) = 2 ]"
 	input region; waitfor 10 'runs slurp'; sleep 1; input click
 	check "a click: the window" "waitfor 10 '[ \$(count) = 3 ]' && sleep 1 && [ \"\$(size \$(last))\" = $W ]"
+	check "with its text" '[ $(wc -c < "$(last)") -gt 1000 ]'
 	input region2; waitfor 10 'runs slurp'; sleep 1; input drag
 	check "SUPER+SHIFT+S, drag: 200x100" "waitfor 10 '[ \$(count) = 4 ]' && sleep 1 && size \$(last) | grep -qE '^(199|200|201)x(99|100|101)\$'"
 	input shotnote; sleep 3
@@ -262,6 +270,103 @@ term)
 	check "upgrade: the old init.vim is replaced" '[ ! -e $N/init.vim ] && grep -q minix-desktop/nvim $N/init.lua'
 	rm $N/init.lua; desk "echo set number > $N/init.vim; hyprminix prepare"
 	check "your own stays" '[ ! -e $N/init.lua ] && grep -q "set number" $N/init.vim' ;;
+files)
+	D=/usr/pkg/share/minix-desktop
+	desk "mkdir -p Pictures proj/sub && cp $D/themes/nord/1.png Pictures/a.png && cp $D/themes/gruvbox/1.png Pictures/b.png && echo hallo > proj/eins.txt && echo zwei > proj/zwei.txt"
+	input files
+	check "SUPER+SHIFT+F: the file manager" "waitfor 20 'runs yazi'"
+	sleep 3; input proj; sleep 3; input shotfiles; sleep 3
+	input copyfile
+	check "copies a file" "waitfor 15 'cmp -s /home/desk/proj/eins.txt /home/desk/proj/sub/eins.txt'"
+	desk "touch proj/sub/neu"; sleep 3; input shotnew; sleep 3
+	input trash
+	check "puts it into the trash" "waitfor 15 '[ ! -e /home/desk/proj/sub/eins.txt ]' && [ -f /home/desk/.local/share/Trash/files/eins.txt ]"
+	input q
+	check "q ends it" "waitfor 10 '! runs yazi'"
+	$S ctl dispatch exec "$P/hyprminix open files /home/desk/Pictures/a.png" > /dev/null
+	check "on a picture" "waitfor 15 'runs yazi'"
+	sleep 6; input shotprev; sleep 3; input empty
+	check "Return opens it in the image viewer" "waitfor 15 '[ \$(clients swayimg) = 1 ]'"
+	sleep 3; input shotview; sleep 3; input empty; sleep 3; input shotgallery; sleep 3; input q
+	check "q ends that" "waitfor 10 '! runs swayimg'"
+	input q; waitfor 10 '! runs yazi'
+	check "no program for a file: says so" '! desk "head -c 999 /dev/urandom > x.bin; hyprminix open file x.bin"'
+	desk "fnottctl dismiss all"
+
+	input emoji
+	check "SUPER+CTRL+E: emoji" "waitfor 15 '$S ctl layers | grep -q \"namespace: launcher\"'"
+	sleep 2; input rocket; sleep 2; input shotemoji; sleep 3; input empty
+	check "the rocket is in the clipboard" "waitfor 10 '[ \"\$(desk \"wl-paste -n\")\" = 🚀 ]'"
+	$S ctl dispatch exec $P/foot > /dev/null; sleep 4	# one color around the point
+	C=$(desk 'grim -g "500,400 1x1" -t ppm - | tail -c 3 | od -An -tx1' | tr -d ' ')
+	check "which is not black" '[ "$C" != 000000 ]'
+	input color; waitfor 10 'runs slurp'; sleep 1; input click
+	check "SUPER+Print: the color of a point, #$C" "waitfor 10 '[ \"\$(desk \"wl-paste -n\")\" = \"#$C\" ]'"
+	$S ctl dispatch closewindow foot > /dev/null
+
+	saver() { ps -axo command | grep -q '^/usr/pkg/libexec/hyprminix-saver'; }
+	$S ctl dispatch exec "$P/hyprminix screensaver" > /dev/null
+	check "screensaver" "waitfor 10 saver"
+	sleep 6; input shotsaver; sleep 4
+	check "it fills the screen" '$S ctl activewindow | grep -q "fullscreen: 1"'
+	check "and goes on" saver
+	input shift; sleep 2; input q
+	check "a key ends it" "waitfor 5 '! saver'"
+	$S ctl dispatch exec "$P/hyprminix screensaver" > /dev/null; waitfor 10 saver; sleep 3; input nudge
+	check "the mouse too" "waitfor 5 '! saver'"
+	desk "hyprminix set screensaver 1; hyprminix set lock 2"
+	check "by itself after a minute" "waitfor 75 saver"
+	check "the lock screen ends it" "waitfor 75 'runs swaylock' && waitfor 5 '! saver'" ;;
+soft)
+	# A repository with two packages that are not installed and a newer one
+	# of a package that is.
+	R=/mnt/repo; echo "repo = $R" > /usr/pkg/etc/mpkg.conf
+	usermod -p "$(pwhash geheim)" root
+	NEW=$(cat /mnt/new) UP=$(cat /mnt/up)	# names
+	check "the bar finds the update" 'desk "hyprminix toggle updates; sleep 3; hyprminix toggle updates; sleep 3; hyprminix bar updates" | grep -q "󰚰 1.*$UP"'
+	sleep 4; input shotbar; sleep 3
+	input software; sleep 5; input shotsoft; sleep 3
+	input findnew; sleep 2; input shotfound; sleep 3
+	input secondnew; sleep 2; input empty; sleep 3; input right
+	sleep 5; input yes
+	check "the menu installs $NEW" "waitfor 30 'pkg_info -qe ${NEW% *} && pkg_info -qe ${NEW#* }'"
+	sleep 2; input empty; sleep 1
+	check "Return closes the window" "waitfor 10 '[ \$(clients hyprminix-software) = 0 ]'"
+	$S ctl dispatch exec "$P/hyprminix run software upgrade" > /dev/null
+	sleep 6; input right; sleep 5; input shotup; sleep 3; input yes
+	check "installs the update of $UP" "waitfor 40 '[ \"\$(pkg_info -e $UP)\" = $UP-\$(cat /mnt/upv) ]'"
+	sleep 2; input empty; sleep 4
+	check "no more sign in the bar" '[ "$(desk "hyprminix bar updates")" = "{\"text\":\"\"}" ]'
+	$S ctl dispatch exec "$P/hyprminix run software remove" > /dev/null
+	sleep 5; input tabs; sleep 1; input shotremove; sleep 3; input empty; sleep 3; input right; sleep 5; input yes
+	check "removes $NEW" "waitfor 30 '! pkg_info -qe ${NEW% *} && ! pkg_info -qe ${NEW#* }'"
+	check "and nothing of the desktop" 'pkg_info -qe minix-desktop && pkg_info -qe mpkg'
+	sleep 2; input yes; sleep 2; input empty; sleep 1; input empty
+	$S ctl dispatch closewindow hyprminix-software > /dev/null
+	check "a bad name does not reach root" '! desk "hyprminix software nonsense" 2> /dev/null'
+
+	A=/home/desk/.local/share/applications/hyprminix-web-mein-wiki
+	/usr/libexec/httpd -b -I 8080 -s /mnt/www > /dev/null 2>&1
+	desk "hyprminix webapp add 'Mein Wiki' http://localhost:8080/w/"
+	check "web app: in the launcher" "grep -q '^Name=Mein Wiki' $A.desktop"
+	check "with the picture of the site" "cmp -s $A.png /mnt/www/w/icon.png"
+	check "addresses that are none are refused" \
+	    '! desk "hyprminix webapp add X javascript://x" 2> /dev/null && ! desk "hyprminix webapp add X \"a b\"" 2> /dev/null'
+	echo 'output = "/tmp/hacked"' > /tmp/evil; chmod 644 /tmp/evil
+	desk "hyprminix webapp add Boese http://localhost:8080/b/" > /dev/null
+	check "a page cannot give curl options" '[ ! -e /tmp/hacked ] && [ ! -e ${A%mein-wiki}boese.png ] && [ -f ${A%mein-wiki}boese.desktop ]'
+	desk "hyprminix webapp remove Boese" > /dev/null
+	input programs; sleep 4; input wiki; sleep 2; input shotlaunch; sleep 3; input empty
+	check "it opens in its own window" "waitfor 40 '[ \$(clients org.hyprminix.web.app-mein-wiki) = 1 ]'"
+	sleep 8; input shotapp; sleep 3
+	$S ctl dispatch workspace 3 > /dev/null; sleep 1
+	desk "hyprminix webapp open mein-wiki"; sleep 2
+	check "a second time: goes to that window" \
+	    '[ $(clients org.hyprminix.web) = 1 ] && $S ctl activewindow | grep -q "class: org.hyprminix.web.app-mein-wiki"'
+	$S ctl dispatch closewindow org.hyprminix.web.app-mein-wiki > /dev/null; sleep 3
+	check "logins are kept" 'grep -q wikilogin /home/desk/.local/share/cog/cookies.sqlite'
+	desk "hyprminix webapp remove 'Mein Wiki'"
+	check "removed" '[ ! -e $A.desktop ] && [ ! -e $A.png ]' ;;
 esac
 check "no core files" '[ -z "$(ls /home/desk/core.* 2>/dev/null)" ]'
 echo "TOOLS: fails=$fails"

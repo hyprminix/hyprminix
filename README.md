@@ -13,7 +13,7 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.12, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.13, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
@@ -32,12 +32,12 @@ You need an x86-64 computer with [QEMU](https://www.qemu.org/download/)
 for the virtual machine. On Linux, KVM makes it fast; tested on Linux
 with KVM.
 
-**1. Download and unpack the image** (about 310 MB; 3 GB unpacked):
+**1. Download and unpack the image** (about 330 MB; 3 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.12-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.12/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.12/$V.xz.sha256
+V=hyprminix-4.0.13-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.13/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.13/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -49,7 +49,7 @@ qemu-system-x86_64 -machine pc -accel kvm -cpu max \
     -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.12-amd64.img,format=raw
+    -drive file=hyprminix-4.0.13-amd64.img,format=raw
 ```
 
 At the first start, the system asks for a password for `root`, the
@@ -79,11 +79,12 @@ important keys, keyboard layout, theme, a password of your own, updates.
 
 | Keys | Action |
 |---|---|
-| Super + Space | the menu: programs, screenshots, clipboard, appearance, setup, software, help, power |
+| Super + Space | the menu: programs, screenshots, clipboard, emoji, appearance, setup, software, help, power |
 | Super + K | all the keys (type to search) |
 | Super + Return | terminal (kitty); + Alt: a lighter one (foot) |
 | Super + Shift + B | web browser (cog, WPE WebKit); Ctrl+L address |
 | Super + Shift + N | editor (Neovim) |
+| Super + Shift + F | files (yazi), with previews; Return opens one, `~` shows its keys |
 | Super + Shift + G / T | git (lazygit) / processes and load (btop) |
 | Super + W | close the window |
 | Super + F / T | full screen / floating |
@@ -93,7 +94,9 @@ important keys, keyboard layout, theme, a password of your own, updates.
 | Super + Ctrl + T | theme: nine, for the desktop, the terminals, btop and Neovim together |
 | Super + Ctrl + L | lock the screen |
 | Print, or Super + Shift + S | screenshot: draw a region or click a window; Ctrl + Print: the screen |
+| Super + Print | copy the color of a point on the screen |
 | Super + Ctrl + V | texts copied before, to copy one again |
+| Super + Ctrl + E | find an emoji and copy it |
 | Super + , | dismiss a notification; + Shift: all of them |
 | Super + Escape | lock, log out, restart, power off |
 
@@ -112,6 +115,7 @@ The terminals run `bash` with a prompt that shows the git branch (starship):
 | `ls`, `lt`, `lsa` | files; as a tree; with the hidden ones (eza) |
 | `ff`, `rg text`, `fd name` | find a file with a preview; search in files; find by name |
 | `n`, `bat file`, `btop`, `lazygit` | edit; show with colors; processes; git |
+| `y`, `open file` | file manager, and the shell goes where you went in it; a file or folder with its program |
 
 `hyprminix show tools` shows this list. Neovim comes with the keys of
 LazyVim, Omarchy's set-up: press Space and wait, and it shows the commands.
@@ -119,16 +123,28 @@ Everything is in the packages; it downloads nothing. Your own additions go
 into `~/.bashrc` and `~/.config/nvim/init.lua`. MINIX has no job control:
 Ctrl + Z, `fg` and `bg` do nothing.
 
-The screen locks by itself after five minutes without a key or the mouse
-(*Setup*, *Lock when idle* changes that). The password chosen at the first
+After two minutes without a key or the mouse a screensaver starts, after
+five the screen locks (*Setup* changes both). The password chosen at the first
 start unlocks it, or that of the user `desk` if you give them one (as root:
 `passwd desk`). Screenshots go into the clipboard and into `~/Pictures`.
 What you copied before is kept until you log out.
 
 In the terminal you are the user `desk`. `su` makes you root (it asks for
-the password you chose). Install more software from the menu or with
-`mpkg`, from signed packages on GitHub (the network comes up by DHCP at
-boot):
+the password you chose).
+
+**More software:** *Software*, *Install* in the menu shows all packages.
+Type a name or what it is for, mark several with Tab, press Return; root's
+password is asked. *Remove* works the same way. A sign in the bar tells
+when there are updates, and a click installs them. For this the desktop
+gets the list of packages from GitHub twice a day; *Look for updates* in
+the same menu turns that off.
+
+**Web apps:** *Software*, *Add a web app* turns a website into a program
+with its own window, in the launcher. They share the browser's logins,
+which are kept in `~/.local/share/cog`.
+
+The same with commands, from signed packages on GitHub (the network comes
+up by DHCP at boot):
 
 ```sh
 su                       # root
@@ -154,13 +170,14 @@ console back, `start-hyprland disable` keeps it from starting at boot.
 
 - **Desktop:** Hyprland 0.22 on wlroots, with Waybar, a menu for
   everything (fuzzel), nine themes, keyboard layouts, animations, a lock
-  screen, screenshots, clipboard history, notifications and a first-steps
-  window,
+  screen and screensaver, screenshots, clipboard history, notifications, a
+  software menu and a first-steps window,
   through Mesa 24's llvmpipe (software OpenGL with an LLVM JIT). Weston 14
   is also available.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
   NetSurf web browsers, links; Neovim, set up with
-  highlighting, a file picker and git; bash with starship, fzf, zoxide,
+  highlighting, a file picker and git; yazi (files) and swayimg
+  (pictures); bash with starship, fzf, zoxide,
   eza, bat and btop; git, tig, lazygit, curl, vim, ripgrep, fd, Python 3.
 - **Languages:** gcc 13 (C, C++20) cross toolchain; Rust (target
   `x86_64-unknown-minix`, std); Go (`GOOS=minix`). Programs in all three
@@ -226,7 +243,7 @@ captures:
 ```sh
 ./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
-NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, emoji, screensaver, software menu, web apps
 ```
 
 Logs and screen captures are `tests/last-*`.
@@ -270,4 +287,5 @@ This repository: BSD 2-Clause (see [`LICENSE`](LICENSE)). MINIX 3 is © Vrije Un
 BSD-style license. Ported software keeps its own license. HyprMinix
 builds on the work of the MINIX 3 team and the Stichting MINIX Research
 Foundation, and on Hyprland, wlroots, Mesa, WebKit and the other
-projects it packages.
+projects it packages. The names of the emoji are Unicode's
+([`desktop/emoji-LICENSE.txt`](desktop/emoji-LICENSE.txt)).
