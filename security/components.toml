@@ -223,7 +223,7 @@ pkgsrc = ["libcxx"]
 [base.binutils]
 dirs = ["external/gpl3/binutils"]
 file = "external/gpl3/binutils/fetch.sh"
-regex = 'binutils-([\d.]+\d)'
+regex = '(?m)^VERSION=([\d.]+\d)'
 nvd = ["gnu:binutils"]
 debian = "binutils"
 pkgsrc = ["binutils"]
