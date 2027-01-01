@@ -11,7 +11,8 @@
 #     Ctrl+L, back, close; status/ctl/stop work (tests/desktop/desktop.sh
 #     session);
 #  2. after `start-hyprland disable` the next boot comes up without it,
-#     checked on a scratch copy of the image.
+#     checked on a scratch copy of the image; Hyprland, started there, ends
+#     without a crash when the display driver stops, as at poweroff.
 # Screendumps: tests/last-desktop.ppm, tests/last-desktop-boot.ppm,
 # tests/last-desktop-web.ppm (with -amd64 on amd64).
 # IMAGE=<path> overrides the BASE image.  NOPREPARE=1 reuses
@@ -107,6 +108,9 @@ boot disable "$WORK/disabled.img" --persist \
 	--cmd 'sh /mnt/scripts/desktop.sh disable' --expect DESKTOP-DISABLE-OK
 boot disabled "$WORK/disabled.img" \
 	--cmd 'sh /mnt/scripts/desktop.sh disabled' --expect DESKTOP-DISABLED-OK
+if grep -a -q 'coredump signal.*/ Hyprland' "$WORK/disabled.log"; then
+	echo "DESKTOP: FAIL Hyprland crashed when the display driver stopped" >> "$LOG"; rc=1
+else echo "DESKTOP: ok   Hyprland did not crash" >> "$LOG"; fi
 rm -f "$WORK/disabled.img"
 grep -a '^DESKTOP' "$LOG" | tr -d '\r'
 # share <file> <rrggbb>: per mille of the picture's pixels in that color.

@@ -47,6 +47,13 @@ disabled)
 	check "not started at boot" "! $S status > /dev/null"
 	check "no Hyprland process" '[ -z "$(owner /usr/pkg/bin/Hyprland)" ]'
 	check "enable again" "$S enable > /dev/null && grep -q '^hyprland=YES' /etc/rc.conf"
+	# At poweroff the display driver can stop before Hyprland does.
+	# Hyprland has to end then, and not crash (test-desktop.sh looks for
+	# PM's message about that).
+	check "start" "$S start > /dev/null && waitfor 30 '$S status > /dev/null'"
+	sleep 5
+	check "display driver stopped" "minix-service down bochs"
+	check "Hyprland ends without it" "waitfor 20 '! $S status > /dev/null'"
 	echo "DESKTOP: fails=$fails"
 	[ $fails = 0 ] && echo DESKTOP-DISABLED-OK
 	exit ;;
