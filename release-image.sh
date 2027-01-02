@@ -6,9 +6,12 @@
 # it), then writes to build/<arch>/release/:
 #   hyprminix-<release>-<arch>.img.xz   (xz; raw disk image when unpacked)
 #   hyprminix-<release>-<arch>.img.xz.sha256
+#   system-<arch>, system-<arch>.sig, system-<release>-<arch>-*
+#       what "mpkg system upgrade" fetches (minix-ports/pkg/mksystem.py);
+#       system/released/<release>.gz is for the next release: commit it
 # <release> is the OS release (OS_RELEASE in the minix tree).
 #
-# --publish uploads both to the GitHub release v<release> of
+# --publish uploads all to the GitHub release v<release> of
 # hyprminix/hyprminix (created when missing, tagged at this repository's
 # commit, whose submodules pin the minix and minix-ports commits the image
 # was built from).  It refuses when any of the three is not pushed, has
@@ -64,17 +67,29 @@ mv "$OUT/$NAME.xz.tmp" "$OUT/$NAME.xz"
 ls -l "$OUT/$NAME.xz"
 cat "$OUT/$NAME.xz.sha256"
 
+echo "== files for \"mpkg system upgrade\""
+rm -f "$OUT"/system-*
+"$PORTS_DIR/pkg/mksystem.py" --version "$REL" --out "$OUT" \
+    --sets "$OBJROOT/obj.docker.$ARCH/releasedir/$ARCH/binary/sets" \
+    --hook "$HERE/branding/brand.sh" --released "$HERE/system/released" --record
+
 [ -n "$publish" ] || exit 0
 TAG=v$REL
 SHA=$(git -C "$HERE" rev-parse HEAD)
 PSHA=$(git -C "$PORTS_DIR" rev-parse --short HEAD)
 if ! gh release view "$TAG" -R "$REPO" > /dev/null 2>&1; then
-	gh release create "$TAG" -R "$REPO" --target "$SHA" --title "HyprMinix $REL ($ARCH)" \
+	# (the latest one only when all is there: mpkg looks at that)
+	gh release create "$TAG" -R "$REPO" --latest=false --target "$SHA" --title "HyprMinix $REL ($ARCH)" \
 	    --notes "HyprMinix $REL: MINIX 3 with a Hyprland desktop, as a QEMU disk image ($ARCH).
 
 Download \`$NAME.xz\`, unpack it with \`xz -d\` and boot it; see the Quick start in the README.
 
+On HyprMinix 4.0.14 or later: \`mpkg upgrade\`, then \`mpkg system upgrade\`, and restart; no new image is needed.
+
 Built from hyprminix $(git -C "$HERE" rev-parse --short HEAD) (minix $(git -C "$OS" rev-parse --short HEAD), minix-ports $PSHA).  More software: \`mpkg install <name>\` (packages: https://github.com/hyprminix/minix-ports/releases/tag/packages-minix-$REL-$ARCH)."
 fi
-gh release upload "$TAG" -R "$REPO" --clobber "$OUT/$NAME.xz" "$OUT/$NAME.xz.sha256"
+gh release upload "$TAG" -R "$REPO" --clobber "$OUT/$NAME.xz" "$OUT/$NAME.xz.sha256" \
+    "$OUT/system-$REL-$ARCH"-*
+gh release upload "$TAG" -R "$REPO" --clobber "$OUT/system-$ARCH.sig" "$OUT/system-$ARCH"
+gh release edit "$TAG" -R "$REPO" --latest
 echo "== published: https://github.com/$REPO/releases/download/$TAG/$NAME.xz"

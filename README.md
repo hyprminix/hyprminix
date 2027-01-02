@@ -139,6 +139,14 @@ when there are updates, and a click installs them. For this the desktop
 gets the list of packages from GitHub twice a day; *Look for updates* in
 the same menu turns that off.
 
+**New releases of HyprMinix** are installed the same way, without a new
+image: the click shows what there is, downloads only what changed (usually
+some 20 to 150 MB) and asks for a restart. Your files and settings stay,
+and a file in `/etc` that you changed is kept. If the new release does not
+work for you, choose *Go back to HyprMinix ...* in the boot menu: it puts the
+old system and its programs back. In a terminal: `mpkg system check`,
+`upgrade`, `undo`, and `keep` to delete the old one and free its space.
+
 **Web apps:** *Software*, *Add a web app* turns a website into a program
 with its own window, in the launcher. They share the browser's logins,
 which are kept in `~/.local/share/cog`.
@@ -151,6 +159,7 @@ su                       # root
 mpkg search editor       # what is there
 mpkg install vim tig links python
 mpkg upgrade             # newer versions of what is installed
+mpkg system upgrade      # a new release of HyprMinix
 mpkg help
 poweroff                 # shut down (or Super + Escape)
 ```

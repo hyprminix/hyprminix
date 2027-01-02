@@ -789,9 +789,20 @@ software() {
 		w=$(echo $w)
 		c="mpkg remove $w && mpkg autoremove" ;;
 	upgrade) w= c="mpkg update && mpkg upgrade"
+		if upgraded; then restart_now; return 9; fi
 		echo "Looking for updates ..."
-		t=$(mpkg check) || return 1
-		echo; echo "$t"
+		# A new release of the system brings its packages along.
+		t=$(mpkg -q system check 2> /dev/null)
+		if [ -n "$t" ]; then
+			c="mpkg system upgrade"
+			echo; echo "$t"; echo
+			echo "This is a new release of the whole system.  It is used after a restart,"
+			echo "which brings the programs up to date as well.  Your files and settings"
+			echo "stay.  \"Go back to\" in the boot menu starts the present one again."
+		else
+			t=$(mpkg check) || return 1
+			echo; echo "$t"
+		fi
 		case $t in *" -> "*) ;; *) software_done; return ;; esac ;;
 	*)	die "software install|remove|upgrade|list" ;;
 	esac
@@ -800,7 +811,15 @@ software() {
 	su root -c "PATH=\$PATH:$PKG/bin:$PKG/sbin; $c"
 	rc=$?
 	software_done
+	[ $rc != 0 ] || ! upgraded || { restart_now; return 9; }
 	return $rc
+}
+# Is there a new system that needs a restart?
+upgraded() { [ "$(head -1 $PKG/var/db/mpkg/system/state 2> /dev/null)" = switched ]; }
+restart_now() {
+	echo; printf 'The new system is ready.  Restart the computer now? [y/N] '
+	read x
+	case $x in [yY]*) down -r; sleep 60 ;; esac
 }
 # The bar looks again.
 software_done() { for p in $(running waybar); do kill -USR2 $p; done; }
@@ -957,11 +976,16 @@ bar() {
 			    p, p, ($6 - $7) * $5 / 1048576, $6 * $5 / 1048576
 		}' ;;
 	updates) # a fresh list of packages twice a day, what is newer in it now
+		if upgraded; then
+			echo '{"text":"󰜉","tooltip":"The new system is ready: click to restart","class":"ready"}'
+			return
+		fi
 		[ "$(get updates)" = on ] || { rm -f "$READY"; echo '{"text":""}'; return; }
 		l=${XDG_CACHE_HOME:-$HOME/.cache}/mpkg/pkg_summary.gz
 		if [ -n "$(find "$l" -mmin -720 2> /dev/null)" ] ||
 		    mpkg -q check > /dev/null 2>&1 || [ -f "$l" ]; then
-			mpkg table 2> /dev/null | awk -F'\t' '$2 ~ /[uU]/ { print $1, $3 }' > "$READY.new"
+			{ mpkg -q system check 2> /dev/null | sed 's/ [^ ]* -> / /'
+			mpkg table 2> /dev/null | awk -F'\t' '$2 ~ /[uU]/ { print $1, $3 }'; } > "$READY.new"
 			mv "$READY.new" "$READY"
 		fi
 		[ -f "$READY" ] || : > "$READY"
