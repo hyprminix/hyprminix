@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- Plays two films and a tone after a click on the button; the title says how
+     that went (tests/desktop/tools.sh, part media). -->
+<html><head><title>start</title><style>
+body { margin: 0; background: #203040; }
+video { width: 640px; height: 360px; display: block; }
+button { width: 100%; height: 300px; font: 28px sans-serif; }
+</style></head><body><video id="v"></video><button id="b">Play</button><script>
+const v = document.getElementById('v'), done = [];
+const after = (t, e) => new Promise((good, bad) => {
+	t.addEventListener(e, good, { once: true });
+	t.addEventListener('error', () => bad('error'), { once: true });
+	setTimeout(() => bad('no ' + e), 12000);
+});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function film(name) {
+	v.src = name;
+	await after(v, 'canplay');
+	document.title = 'plays ' + name;
+	await v.play();
+	await wait(2600);	// at the end it may say 0
+	const q = v.getVideoPlaybackQuality();
+	await after(v, 'ended');
+	done.push(v.videoWidth === 320 && Math.abs(v.currentTime - 3) < 0.2 &&
+	    q.totalVideoFrames > 50 && q.droppedVideoFrames < 8 ? 'ok' :
+	    [name, v.currentTime, q.totalVideoFrames, q.droppedVideoFrames]);
+	await wait(700);
+}
+async function tone(a) {
+	const o = a.createOscillator(), g = a.createGain();
+	g.gain.value = 0.125;
+	o.frequency.value = 440;
+	o.connect(g).connect(a.destination);
+	o.start();
+	o.stop(a.currentTime + 2);
+	await after(o, 'ended');
+	done.push('ok');
+}
+document.getElementById('b').onclick = async () => {
+	// Now: a click counts as a permission for a few seconds only.
+	const a = new AudioContext();
+	try {
+		// Formats with patents must not be there.
+		const no = ['video/mp4; codecs="avc1.64001f"', 'video/mp4; codecs="hvc1.1.6.L93.B0"',
+		    'audio/mp4; codecs="mp4a.40.2"', 'video/webm; codecs="vp9"',
+		    'video/mp4; codecs="av01.0.04M.08"', 'audio/ogg; codecs="opus"'].filter(
+		    t => v.canPlayType(t) || MediaSource.isTypeSupported(t));
+		done.push(no.length ? 'PLAYS ' + no : 'ok');
+		await a.resume();
+		await film('clip.webm');
+		await film('clip.ogv');
+		await tone(a);
+	} catch (e) {
+		done.push(v.src + ' ' + (e.message || e));
+	}
+	document.title = 'end ' + done.join(' ');
+};
+</script></body></html>

@@ -69,8 +69,10 @@ TYPEF=$(echo "$TYPE" | sed 's/sendkey d; sendkey e; sendkey s; sendkey k/sendkey
 # The bar's Power button: pointer into the top right corner (flat
 # acceleration: QEMU's movements map 1:1, the corner clamps), then 16
 # pixels left and 14 down onto the button; click.
-POWER="mouse_move 800 -800; mouse_move 800 -800; mouse_move -16 14"
-POWER="$POWER; mouse_button 1; mouse_button 0"
+# In small steps with pauses: QEMU adds up moves that the guest has not read,
+# and the way back out of the corner would be lost in them.
+POWER=$(for i in 1 2 3 4 5 6; do printf 'mouse_move 300 -300; wait 100; '; done)
+POWER="$POWER mouse_move -16 14; wait 300; mouse_button 1; wait 100; mouse_button 0"
 WEB="sendkey slash; sendkey e; sendkey t; sendkey c; sendkey slash"
 WEB="$WEB; sendkey m; sendkey o; sendkey t; sendkey d; sendkey ret"
 # "appear", Return, "theme", Return, "tokyo", Return

@@ -447,5 +447,17 @@ xkeyboard-config = {none = "data"}
 xxhash = {nvd = ["cyan4973:xxhash"], pkgsrc = ["xxhash"]}
 yazi = {nvd = ["sxyazi:yazi", "yazi-rs:yazi"], pkgsrc = ["yazi"], since = 2023, lock = ["src/yazi-{version}/Cargo.lock"]}
 zlib = {nvd = ["zlib:zlib"], debian = "zlib", pkgsrc = ["zlib"]}
+ffmpeg = {nvd = ["ffmpeg:ffmpeg"], debian = "ffmpeg", pkgsrc = ["ffmpeg8", "ffmpeg7", "ffmpeg6"]}
+gst-libav = {nvd = ["gstreamer:gst-libav", "gstreamer_project:gst-libav"], debian = "gst-libav1.0", pkgsrc = ["gst-plugins1-libav"]}
+gst-plugins-bad = {nvd = ["gstreamer:gst-plugins-bad", "gstreamer_project:gst-plugins-bad", "gstreamer:gstreamer", "gstreamer_project:gstreamer"], debian = "gst-plugins-bad1.0", pkgsrc = ["gst-plugins1-bad"]}
+gst-plugins-base = {nvd = ["gstreamer:gst-plugins-base", "gstreamer_project:gst-plugins-base", "gstreamer:gstreamer", "gstreamer_project:gstreamer"], debian = "gst-plugins-base1.0", pkgsrc = ["gst-plugins1-base"]}
+gst-plugins-good = {nvd = ["gstreamer:gst-plugins-good", "gstreamer_project:gst-plugins-good", "gstreamer:gstreamer", "gstreamer_project:gstreamer"], debian = "gst-plugins-good1.0", pkgsrc = ["gst-plugins1-good"]}
+gstreamer = {nvd = ["gstreamer:gstreamer", "gstreamer_project:gstreamer"], debian = "gstreamer1.0", pkgsrc = ["gstreamer1"]}
+libass = {nvd = ["libass_project:libass"], debian = "libass", pkgsrc = ["libass"]}
+libogg = {nvd = ["xiph:libogg", "xiph.org:libogg"], pkgsrc = ["libogg"]}
+libplacebo = {nvd = ["videolan:libplacebo", "haasn:libplacebo"], pkgsrc = ["libplacebo"]}
+libvorbis = {nvd = ["xiph:libvorbis", "xiph.org:libvorbis", "xiph.org:vorbis"], debian = "libvorbis", pkgsrc = ["libvorbis"]}
+libtheora = {nvd = ["xiph:libtheora", "xiph.org:libtheora", "xiph:theora"], debian = "libtheora", pkgsrc = ["libtheora"]}
+mpv = {nvd = ["mpv:mpv"], debian = "mpv", pkgsrc = ["mpv"]}
 
 zoxide = {nvd = ["zoxide_project:zoxide", "ajeetdsouza:zoxide"], pkgsrc = ["zoxide"], since = 2020, lock = ["src/zoxide-{version}/Cargo.lock"]}

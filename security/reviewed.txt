@@ -214,3 +214,213 @@ RUSTSEC-2026-0706    rust/git2                unaffected eza does not call DiffB
 RUSTSEC-2026-0752    rust/zbus                unaffected starship: built without the feature that uses it, not in the program
 CVE-2026-163653      ports/kitty              unaffected the ssh kitten needs an ssh program, MINIX and minix-ports have none; look again when there is one
 RUSTSEC-2024-0436    rust/paste               unaffected yazi: only a notice that nobody maintains it; it is a macro that runs at build time
+
+# --- Sound and video
+CVE-2025-25469       ports/ffmpeg            fixed      9.1 has it: fixed in January 2025
+CVE-2026-125229      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125233      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125250      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125259      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125262      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154752      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154754      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-156414      ports/ffmpeg            unaffected vf_morpho is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-161865      ports/ffmpeg            unaffected vf_colormatrix is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-161866      ports/ffmpeg            unaffected vf_fieldhint is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-125196      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125202      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125204      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125212      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125213      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125214      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125181      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125210      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125211      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125218      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125219      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125222      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125227      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125235      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125239      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125241      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125248      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125249      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125251      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125256      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125257      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125260      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125269      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-151019      ports/ffmpeg            unaffected f_drawgraph is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151021      ports/ffmpeg            unaffected vf_v360 is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151025      ports/ffmpeg            unaffected vf_stereo3d is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151029      ports/ffmpeg            unaffected avf_showfreqs is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151034      ports/ffmpeg            unaffected avf_showvolume is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151035      ports/ffmpeg            unaffected vf_removelogo is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151036      ports/ffmpeg            unaffected vf_waveform is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151040      ports/ffmpeg            unaffected af_headphone is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151041      ports/ffmpeg            unaffected vf_dctdnoiz is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151042      ports/ffmpeg            unaffected vf_dctdnoiz is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-154760      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-156392      ports/ffmpeg            unaffected vf_nlmeans_opencl is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156398      ports/ffmpeg            unaffected vf_deshake_opencl is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156401      ports/ffmpeg            unaffected vf_chromakey_cuda is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156402      ports/ffmpeg            unaffected src_avsynctest is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156404      ports/ffmpeg            unaffected vf_siti is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156405      ports/ffmpeg            unaffected af_afir is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156408      ports/ffmpeg            unaffected vf_lensfun is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156410      ports/ffmpeg            unaffected af_asoftclip is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156416      ports/ffmpeg            unaffected vf_blurdetect is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156417      ports/ffmpeg            unaffected af_whisper is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-145314      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-107696      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125171      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125172      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125178      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125193      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125197      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125261      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-151023      ports/ffmpeg            unaffected af_flanger is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151028      ports/ffmpeg            unaffected vf_vaguedenoiser is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151033      ports/ffmpeg            later      no fix upstream yet: a picture of one pixel width in a raw camera format that is turned over can read a few bytes too many
+CVE-2026-151038      ports/ffmpeg            unaffected vf_removegrain is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156407      ports/ffmpeg            unaffected vf_varblur is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156412      ports/ffmpeg            unaffected vf_deshake is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156413      ports/ffmpeg            unaffected f_segment is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-161862      ports/ffmpeg            unaffected phase_template is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-161863      ports/ffmpeg            unaffected vf_tinterlace is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-161864      ports/ffmpeg            unaffected vf_yadif is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-120243      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-120244      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-120245      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-120246      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-120247      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125064      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125065      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125066      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125067      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125068      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125070      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125073      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125104      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125173      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125180      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125183      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125185      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125187      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125194      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125199      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125200      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125205      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125207      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125216      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125220      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125221      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125224      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125225      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125226      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125230      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125231      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125232      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125234      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125238      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125240      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125254      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125264      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-133519      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-135720      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-144456      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-150003      ports/ffmpeg            later      no fix upstream yet: a film with damaged color data can end the player (in the browser: the sandboxed process of the page)
+CVE-2026-150646      ports/ffmpeg            unaffected only with scaler parameters that the user gives; players and the browser give none
+CVE-2026-154762      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154763      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-156415      ports/ffmpeg            unaffected vf_paletteuse is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2025-25468       ports/ffmpeg            fixed      9.1 has it: fixed in January 2025
+CVE-2026-107675      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125253      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125255      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125265      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-151018      ports/ffmpeg            unaffected af_tremolo is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151020      ports/ffmpeg            unaffected vf_v360 is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151024      ports/ffmpeg            unaffected af_vibrato is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151030      ports/ffmpeg            unaffected af_headphone is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151032      ports/ffmpeg            unaffected af_aecho is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-154757      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154764      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154767      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154768      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-156395      ports/ffmpeg            unaffected debayer is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156396      ports/ffmpeg            unaffected vf_deshake_opencl is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156399      ports/ffmpeg            unaffected vf_bilateral_cuda is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156400      ports/ffmpeg            unaffected vf_colorspace_cuda is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156403      ports/ffmpeg            unaffected af_crossfeed is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156406      ports/ffmpeg            unaffected af_anlmdn is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156409      ports/ffmpeg            unaffected vf_blackdetect is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156411      ports/ffmpeg            unaffected vf_deshake is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-107677      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-107678      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125069      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125071      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125072      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125186      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125189      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125191      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125215      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125223      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125237      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125242      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125245      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125246      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125258      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125263      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-151022      ports/ffmpeg            unaffected af_ladspa is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151026      ports/ffmpeg            unaffected af_mcompand is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151037      ports/ffmpeg            unaffected vf_smartblur is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151039      ports/ffmpeg            unaffected vf_swapuv is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151044      ports/ffmpeg            unaffected vf_histogram is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151045      ports/ffmpeg            unaffected src_movie is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-154759      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-154770      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-107676      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125095      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125096      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125097      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125098      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125099      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125100      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125101      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125102      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125103      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125170      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125175      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125176      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125177      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125179      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125182      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125184      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125190      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125192      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125217      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125236      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125247      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125266      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125268      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-151043      ports/ffmpeg            unaffected af_vibrato is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-155675      ports/ffmpeg            unaffected the setts filter is used only by who names it for the ffmpeg program
+CVE-2026-125195      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125188      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125198      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-125206      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-137076      ports/ffmpeg            later      no fix upstream yet: pictures of the film before can show up after a jump in a damaged one; stays in the same program
+CVE-2026-151027      ports/ffmpeg            unaffected vf_drawvg is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-151031      ports/ffmpeg            unaffected only with a time beyond all calendars in the text that the user gives to drawtext
+CVE-2026-154766      ports/ffmpeg            fixed      9.1 has it: Debian counts its 9.1-3 as fixed, which has no patches
+CVE-2026-156393      ports/ffmpeg            unaffected vf_yadif_cuda is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156394      ports/ffmpeg            unaffected vf_remap_opencl is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156397      ports/ffmpeg            unaffected vf_bwdif_cuda is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-156418      ports/ffmpeg            unaffected af_whisper is not built (FILTERS in ports/ffmpeg.sh)
+CVE-2026-12891       ports/gst*              unaffected it is in gst-plugins-bad, whose 1.28.10 has the fix
+CVE-2026-12892       ports/gst*              unaffected it is in gst-plugins-bad, whose 1.28.10 has the fix
+CVE-2026-137078      ports/libvorbis         unaffected only in libvorbisfile, which nothing here uses
+CVE-2026-137079      ports/libvorbis         unaffected only in libvorbisfile, which nothing here uses
+CVE-2026-95127       ports/libass            later      no release with a fix yet: subtitles can end the player
+CVE-2026-5673        ports/libtheora         unaffected it is in an experimental program for Windows (avi2vp3), which is not built

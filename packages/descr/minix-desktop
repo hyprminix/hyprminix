@@ -2,8 +2,8 @@ The HyprMinix desktop: a Hyprland session with a wallpaper (swaybg), a
 status bar (Waybar), a menu (fuzzel), notifications (fnott), a lock
 screen (swaylock), screenshots (grim, slurp), the kitty and foot
 terminals, two web browsers (cog, on WPE WebKit, and NetSurf), a file
-manager (yazi), an image viewer (swayimg), a PDF viewer (that of
-WebKit), and tools for the terminal: bash with starship, fzf, zoxide,
+manager (yazi), an image viewer (swayimg), a player for video and
+sound (mpv), a PDF viewer (that of WebKit), and tools for the terminal: bash with starship, fzf, zoxide,
 eza, bat, ripgrep, fd, btop, lazygit and a ready-made Neovim. Installing it pulls in all of them
 and makes the desktop user "desk". The session starts at every boot from then on
 (on /dev/drm0; keyboard and mouse then belong to Hyprland; the serial

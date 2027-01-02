@@ -126,7 +126,7 @@ check "the menu is gone" "waitfor 10 '! menu'"
 check "a new wallpaper" "waitfor 10 '[ -n \"\$(bgpid)\" ] && [ \"\$(bgpid)\" != \"$BG\" ]'"
 check "files for kitty, foot, fuzzel, the bar and vim" \
 	'[ $(grep -li "1a1b26" $CUR/kitty.conf $CUR/foot.ini $CUR/fuzzel.ini $CUR/waybar.css $CUR/colors.vim | wc -l) = 5 ]'
-check "the bar loaded it" "waitfor 10 'grep -q Reloading /tmp/waybar.log'"
+check "the bar loaded it" "waitfor 10 '[ \$(grep -c \"Bar configured\" /tmp/waybar.log) -ge 2 ]'"
 sleep 3
 echo; echo HARNESS:INPUT:shottheme; sleep 4
 echo; echo HARNESS:INPUT:power

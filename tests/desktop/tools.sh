@@ -10,6 +10,9 @@
 #           screensaver)
 #   soft    prints TOOLS-SOFT-OK (software menu with the repository on the
 #           test disk, updates in the bar, web apps)
+#   sound   prints TOOLS-SOUND-OK (volume and mute keys, the bar, outputs)
+#   media   prints TOOLS-MEDIA-OK (the player: a file from the file manager,
+#           media keys; films in the browser; test-desktop-tools.sh looks at pictures and sound)
 #   pdf     prints TOOLS-PDF-OK (the PDF viewer; an emoji in a web page)
 S=/usr/pkg/bin/start-hyprland
 P=/usr/pkg/bin
@@ -179,6 +182,7 @@ tools)
 	desk "hyprminix clipboard clear"
 	check "forgotten" '[ $(ls $H | grep -c "^[0-9]") = 0 ]'
 
+	check "no sound card: it says so" 'desk "hyprminix volume" 2>&1 | grep -q "no sound card"'
 	notes() { desk "fnottctl list" | grep -c "^[0-9]"; }
 	desk "fnottctl dismiss all"; sleep 1
 	desk "fyi -u critical Wichtig Bleibt"; desk "fyi Kurz Geht"
@@ -291,6 +295,12 @@ files)
 	sleep 3; input shotview; sleep 3; input empty; sleep 3; input shotgallery; sleep 3; input q
 	check "q ends that" "waitfor 10 '! runs swayimg'"
 	input q; waitfor 10 '! runs yazi'
+	# The settings that releases up to 4.0.15 wrote did not know the player.
+	Y=/home/desk/.config/yazi/yazi.toml; cp $Y /tmp/new.toml
+	grep -v "audio,video" /tmp/new.toml > $Y; desk "hyprminix prepare"
+	check "its settings of an older release are replaced" 'cmp $Y /tmp/new.toml'
+	(grep -v "audio,video" /tmp/new.toml; echo "# mine") > $Y; cp $Y /tmp/mine.toml; desk "hyprminix prepare"
+	check "but not those that the user changed" 'cmp $Y /tmp/mine.toml'; cp /tmp/new.toml $Y
 	check "no program for a file: says so" '! desk "head -c 999 /dev/urandom > x.bin; hyprminix open file x.bin"'
 	desk "fnottctl dismiss all"
 
@@ -380,6 +390,98 @@ soft)
 	check "logins are kept" 'grep -q wikilogin /home/desk/.local/share/cog/cookies.sqlite'
 	desk "hyprminix webapp remove 'Mein Wiki'"
 	check "removed" '[ ! -e $A.desktop ] && [ ! -e $A.png ]' ;;
+media)
+	# A clip that changes all the time, with a tone; a second one, sound only.
+	FF="$P/ffmpeg -v error -y -f lavfi"
+	desk "mkdir Videos; cd Videos; $FF -i testsrc2=s=640x360:r=25:d=40 -f lavfi -i sine=f=440:r=48000:d=40 -c:v mjpeg -q:v 5 -pix_fmt yuvj420p -c:a flac a.mkv; $FF -i sine=f=440:r=48000:d=20 b.flac"
+	check "FFmpeg makes two files" '[ -s /home/desk/Videos/a.mkv ] && [ -s /home/desk/Videos/b.flac ]'
+	check "what file(1) says" '[ "$(cd /home/desk/Videos; file -b --mime-type a.mkv b.flac | tr "\n" " ")" = "video/x-matroska audio/flac " ]'
+	# See ports/ffmpeg.sh in minix-ports.
+	check "FFmpeg has no formats of a patent pool" '! $P/ffmpeg -v error -codecs | grep -E "^ (D.|.E)" | grep -E " (h26[1-6]|hevc|vvc|vp9|av1|mpeg[0-9]*(video)?|vc1|wmv[1-3]|aac(_latm)?|e?ac3|dts|truehd|mlp|opus|wma.*) "'
+	desk "hyprminix volume 100" > /dev/null
+	input files; waitfor 20 'runs yazi'; sleep 3; input videos; sleep 5; input shotprev; sleep 2; input empty
+	check "the file manager opens it in the player" "waitfor 20 '[ \$(clients mpv) = 1 ]'"
+	sleep 5; input shotp1; sleep 1; input shotp2; sleep 2
+	input play; sleep 2; input shotp3; sleep 2; input shotp4; sleep 2
+	check "the Play key: still there" 'runs mpv'
+	# With another window in front.
+	$S ctl dispatch exec $P/foot > /dev/null; sleep 4
+	input play; sleep 3
+	input stop
+	check "the Stop key ends it" "waitfor 10 '! runs mpv'"
+	$S ctl dispatch exec "$P/hyprminix open file /home/desk/Videos/b.flac" > /dev/null
+	check "sound has a window too" "waitfor 15 '[ \$(clients mpv) = 1 ]'"
+	sleep 4; input stop
+	check "and ends with the key" "waitfor 10 '! runs mpv'"
+	# The browser: a click on a button of a page starts two films and a tone.
+	for w in $($S ctl clients | awk '/class: foot/ { print "foot" }'); do $S ctl dispatch closewindow $w > /dev/null; done
+	cp /mnt/page.html /mnt/clip.* /home/desk/Videos; chown -R desk /home/desk/Videos
+	title() { $S ctl clients | grep -q "title: $1"; }
+	$S ctl dispatch exec "$P/web file:///home/desk/Videos/page.html" > /dev/null
+	check "a page with films" "waitfor 20 'title start'"
+	sleep 3; input clickfilm
+	check "a click on its button plays one" "waitfor 10 'title \"plays clip.webm\"'"
+	sleep 1; input shotweb
+	check "no patents; VP8, Theora and a tone of its own" "waitfor 30 'title \"end ok ok ok ok\"' || { \$S ctl clients | grep title; false; }"
+	sleep 1; $S ctl dispatch closewindow org.hyprminix.web > /dev/null
+	check "no errors" '[ ! -s /tmp/mpv-desk.log ] || { cat /tmp/mpv-desk.log; false; }' ;;
+sound)
+	vol() { mixer vol | awk '{ print $2 $3 }'; }
+	is() { waitfor 8 "[ \"\$(vol)\" = $1 ]"; }
+	# What the bar gets: a second script like the one that it runs.
+	(desk "echo \$\$ > /tmp/bar.pid; exec hyprminix bar volume" > /tmp/bar.txt 2>&1 &)
+	bar() { waitfor $1 "tail -1 /tmp/bar.txt | grep -q '$2'"; }
+	note() { desk "fnottctl list" | grep -c "$1"; }
+	check "the desktop user may use the mixer" 'desk "mixer vol 80" && desk "hyprminix volume" | grep -q "^volume 80 %"'
+	check "a sign in the bar" "waitfor 5 '[ \$(ps -axo command | grep -c \"^/bin/sh /usr/pkg/bin/hyprminix bar volum[e]\") -ge 1 ]'"
+	input down
+	check "the volume down key" "is 75:75"
+	check "a notification with the volume" "waitfor 3 '[ \$(note \"Volume 75\") = 1 ]'"
+	input shotvol; sleep 3
+	input up; is 80:80; input up
+	check "volume up, twice" "is 85:85"
+	check "one notification at a time" '[ $(desk "fnottctl list" | grep -c "Volume") -le 1 ]'
+	sleep 3; check "it goes away" '[ $(note Volume) = 0 ]'
+	input mute
+	check "the mute key" "is 85:85muted"
+	check "the bar shows it at once" "bar 3 'Volume off, on analog line out.*class.:.off'"
+	sleep 2; input shotmute; sleep 2
+	input down; check "down: stays silent" "is 80:80muted"
+	input up; check "up: sound again" "is 85:85"
+	input held
+	check "a key held down" "waitfor 15 '[ \$(vol | cut -d: -f1) -lt 60 ]'"
+	sleep 2; check "ends with it" '[ "$(vol)" = "$(sleep 2; vol)" ]'
+	desk "hyprminix volume 50"; input superup
+	check "SUPER+CTRL+Up" "is 55:55"
+	input superdown; check "SUPER+CTRL+Down" "is 50:50"
+	input superm; check "SUPER+CTRL+M" "is 50:50muted"
+	input superm; is 50:50
+	desk "hyprminix volume mic"
+	check "the microphone off" 'mixer rec | grep -q muted'
+	desk "hyprminix volume mic"
+	check "and on" '! mixer rec | grep -q muted'
+	check "not 101, not words, not options" '! desk "hyprminix volume 101" && ! desk "hyprminix volume laut" && ! desk "hyprminix volume out nix" && ! desk "hyprminix volume out -x" && [ "$(vol)" = 50:50 ]'
+	mixer vol 20 > /dev/null
+	check "changed elsewhere: in the bar after a while" "bar 13 ' 20%.*class.:.on'"
+	kill $(cat /tmp/bar.pid)
+	desk "hyprminix volume 50"; sleep 2
+	$S ctl dispatch exec "$P/hyprminix menu sound" > /dev/null; sleep 3
+	input shotsound; sleep 2; input mute2
+	check "the menu: Mute" "is 50:50muted"
+	usermod -p "$(pwhash geheim)" root
+	input locknow; locked; input up
+	check "the keys work when the screen is locked" "is 55:55"
+	input unlock; waitfor 10 '! runs swaylock'
+	# The bar starts again (kill -USR2): one script, not two.
+	OLD=$(ps -axo pid,command | awk '$3 == "/usr/pkg/bin/hyprminix" && $5 == "volume" { print $1 }')
+	for n in 1 2 3; do kill -USR2 $(pids waybar); sleep 3; done
+	NEW=$(ps -axo pid,command | awk '$3 == "/usr/pkg/bin/hyprminix" && $5 == "volume" { print $1 }')
+	check "the bar was made new, three times" '[ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && [ $(grep -c "Bar configured" /tmp/waybar.log) = 4 ]'
+	check "one sign after that" '[ $(ps -axo ppid,command | awk "\$2 == \"/bin/sh\" && \$3 ~ /hyprminix/ && \$5 == \"volume\" { n[\$1] } END { for (i in n) k++; print k + 0 }") -le 2 ] && runs waybar'
+	input up; check "which works" "is 60:60"
+	cat /tmp/waybar.log | tail -3
+	$S stop > /dev/null; sleep 12
+	check "no script stays behind" '! ps -axo command | grep -q "hyprminix bar volum[e]"' ;;
 pdf)
 	# The color of a point, as in "ff0000"; of the whole screen, 1024x768.
 	px() { desk "grim -g '$1,$2 1x1' -t ppm - | tail -c 3 | od -An -tx1" | tr -d ' \n'; }

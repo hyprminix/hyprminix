@@ -14,6 +14,7 @@
   "modules-right": [
     "custom/updates",
     "custom/network",
+    "custom/volume",
     "custom/cpu",
     "custom/power"
   ],
@@ -46,6 +47,14 @@
     "return-type": "json",
     "interval": 15,
     "on-click": "/usr/pkg/bin/hyprminix show network"
+  },
+  "custom/volume": {
+    "exec": "exec /usr/pkg/bin/hyprminix bar volume",
+    "return-type": "json",
+    "on-click": "/usr/pkg/bin/hyprminix menu sound",
+    "on-click-right": "/usr/pkg/bin/hyprminix volume mute",
+    "on-scroll-up": "/usr/pkg/bin/hyprminix volume up",
+    "on-scroll-down": "/usr/pkg/bin/hyprminix volume down"
   },
   "custom/cpu": {
     "exec": "/usr/pkg/bin/hyprminix bar cpu",
