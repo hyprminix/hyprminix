@@ -2,11 +2,12 @@
 # test-desktop-tools.sh - gate for the desktop's lock screen, screenshots,
 # clipboard history, notifications, the terminal's tools, Neovim and the first
 # steps, the file manager, pictures, PDF, emoji, screensaver, sound, the
-# software menu and web apps: eight guests at the same time, each
+# player, the software menu and web apps: nine guests at the same time, each
 # a snapshot of the desktop image (run-hyprland.sh prepare), with the keys
 # and the mouse from here.  What is checked: tests/desktop/tools.sh.
 #
 #   ./test-desktop-tools.sh [lock] [idle] [tools] [term] [files] [soft] [pdf] [sound]
+#                             [media]
 #
 # NOPREPARE=1 reuses the image, SMP=<n> virtual CPUs (default 4), BOOTDIR as
 # for test-desktop.sh.  Logs and pictures: tests/last-tools-*.
@@ -48,7 +49,9 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	[ $1 != soft ] || python3 "$HERE/tests/desktop/softrepo.py" "$PORTS_DIR" \
 	    "$W/soft" "$NEW" $UP "$HERE/desktop/themes/nord/1.png"
 	[ $1 != pdf ] || python3 "$HERE/tests/desktop/mkpdf.py" "$W/pdf"
+	[ $1 != media ] || cp "$HERE"/tests/desktop/media/* "$W/$1/"
 	card=; [ $1 != sound ] || card="--sound none"
+	[ $1 != media ] || card="--sound $O-media.wav"
 	"$MINIX_DIR/releasetools/x86_qemu.py" $card --arch amd64 --image "$IMG" \
 	    --bootdir "$BOOTDIR" --payload "$W/$1" --net --timeout 300 --mem 1024 \
 	    --smp "${SMP:-4}" --cmd "sh /mnt/tools.sh $1" --expect "$OK" \
@@ -122,6 +125,12 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "shotapp=screendump $O-$1-app.ppm" \
 	    --input "up=sendkey volumeup" --input "down=sendkey volumedown" \
 	    --input "mute=sendkey audiomute" --input "held=sendkey volumedown 3000" \
+	    --input "clickfilm=$(to 500 600)mouse_button 1; wait 200; mouse_button 0" \
+	    --input "shotweb=screendump $O-$1-web.ppm" \
+	    --input "play=sendkey audioplay" --input "stop=sendkey audiostop" \
+	    --input "videos=sendkey g; sendkey g; wait 300; $(keys /vid); wait 500; sendkey right" \
+	    --input "shotp1=screendump $O-$1-1.ppm" --input "shotp2=screendump $O-$1-2.ppm" \
+	    --input "shotp3=screendump $O-$1-3.ppm" --input "shotp4=screendump $O-$1-4.ppm" \
 	    --input "superup=sendkey meta_l-ctrl-up" --input "superdown=sendkey meta_l-ctrl-down" \
 	    --input "superm=sendkey meta_l-ctrl-m" --input "mute2=sendkey ret" \
 	    --input "locknow=sendkey meta_l-ctrl-l" --input "unlock=$(keys geheim)" \
@@ -130,7 +139,7 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "shotsound=screendump $O-$1-menu.ppm" \
 	    --input "shottheme=screendump $O-$1-theme.ppm" > /dev/null
 }
-[ $# -gt 0 ] || set -- lock idle tools term files soft pdf sound
+[ $# -gt 0 ] || set -- lock idle tools term files soft pdf sound media
 rc=0 p=
 for m; do guest $m & p="$p $!"; done
 for q in $p; do wait $q || rc=1; done
@@ -144,5 +153,9 @@ n = len(px) // 3
 same = sum(1 for i in range(0, n * 3, 3) if px[i:i + 3] == px[-3:])
 sys.exit(not (same > 0.998 * n and px[-3] < 100))	# the pointer may stay
 PY
+fi
+# The player's picture moves, and stands still when paused; the tone is clean.
+if [ -f "$O-media-4.ppm" ]; then
+	python3 "$HERE/tests/desktop/media.py" "$MINIX_DIR" "$O-media" || rc=1
 fi
 exit $rc

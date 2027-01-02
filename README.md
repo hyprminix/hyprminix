@@ -13,15 +13,17 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.15, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.16, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
 > **Status:** a working desktop in QEMU on x86-64. Hyprland with
 > animations and blur (Mesa llvmpipe), foot and kitty terminals, Waybar,
 > WPE WebKit and NetSurf browsers, git, neovim, Python, Rust and Go
-> programs, all installable with `mpkg`. Sound works; the browsers play
-> none yet. No real-hardware graphics yet.
+> programs, all installable with `mpkg`. Sound and video work, in the WebKit
+> browser and in the player (mpv), in formats without patents: WebM with VP8,
+> Ogg, FLAC, MP3, WAV. H.264, AAC, VP9, AV1 and Opus do not play.
+> No real-hardware graphics yet.
 
 ---
 
@@ -35,9 +37,9 @@ with KVM.
 **1. Download and unpack the image** (about 330 MB; 3 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.15-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.15/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.15/$V.xz.sha256
+V=hyprminix-4.0.16-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.16/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.16/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -49,7 +51,7 @@ qemu-system-x86_64 -machine pc -accel kvm -cpu max \
     -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.15-amd64.img,format=raw
+    -drive file=hyprminix-4.0.16-amd64.img,format=raw
 ```
 
 At the first start, the system asks for a password for `root`, the
@@ -108,6 +110,7 @@ important keys, keyboard layout, theme, a password of your own, updates.
 | Super + Ctrl + V | texts copied before, to copy one again |
 | Super + Ctrl + E | find an emoji and copy it |
 | Volume keys, or Super + Ctrl + up / down / M | louder, quieter, mute (also in the bar: wheel and right click) |
+| Play, pause, stop, next and previous keys | for the player (mpv), also when it is not in front |
 | Super + Ctrl + O | the next sound output: jacks, or a screen |
 | Super + , | dismiss a notification; + Shift: all of them |
 | Super + Escape | lock, log out, restart, power off |
@@ -205,7 +208,7 @@ console back, `start-hyprland disable` keeps it from starting at boot.
 - **Applications:** foot and kitty terminals; WPE WebKit (cog) and
   NetSurf web browsers, links; Neovim, set up with
   highlighting, a file picker and git; yazi (files), swayimg
-  (pictures) and the PDF viewer of WebKit; bash with starship, fzf, zoxide,
+  (pictures), mpv (films and music) and the PDF viewer of WebKit; bash with starship, fzf, zoxide,
   eza, bat and btop; git, tig, lazygit, curl, vim, ripgrep, fd, Python 3.
 - **Languages:** gcc 13 (C, C++20) cross toolchain; Rust (target
   `x86_64-unknown-minix`, std); Go (`GOOS=minix`). Programs in all three
@@ -271,7 +274,7 @@ captures:
 ```sh
 ./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
-NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, PDF, emoji, screensaver, sound, software menu, web apps
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, PDF, emoji, screensaver, sound, software menu, web apps, films and music
 ```
 
 Logs and screen captures are `tests/last-*`.

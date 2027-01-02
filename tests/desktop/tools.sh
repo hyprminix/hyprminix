@@ -11,6 +11,8 @@
 #   soft    prints TOOLS-SOFT-OK (software menu with the repository on the
 #           test disk, updates in the bar, web apps)
 #   sound   prints TOOLS-SOUND-OK (volume and mute keys, the bar, outputs)
+#   media   prints TOOLS-MEDIA-OK (the player: a file from the file manager,
+#           media keys; films in the browser; test-desktop-tools.sh looks at pictures and sound)
 #   pdf     prints TOOLS-PDF-OK (the PDF viewer; an emoji in a web page)
 S=/usr/pkg/bin/start-hyprland
 P=/usr/pkg/bin
@@ -293,6 +295,12 @@ files)
 	sleep 3; input shotview; sleep 3; input empty; sleep 3; input shotgallery; sleep 3; input q
 	check "q ends that" "waitfor 10 '! runs swayimg'"
 	input q; waitfor 10 '! runs yazi'
+	# The settings that releases up to 4.0.15 wrote did not know the player.
+	Y=/home/desk/.config/yazi/yazi.toml; cp $Y /tmp/new.toml
+	grep -v "audio,video" /tmp/new.toml > $Y; desk "hyprminix prepare"
+	check "its settings of an older release are replaced" 'cmp $Y /tmp/new.toml'
+	(grep -v "audio,video" /tmp/new.toml; echo "# mine") > $Y; cp $Y /tmp/mine.toml; desk "hyprminix prepare"
+	check "but not those that the user changed" 'cmp $Y /tmp/mine.toml'; cp /tmp/new.toml $Y
 	check "no program for a file: says so" '! desk "head -c 999 /dev/urandom > x.bin; hyprminix open file x.bin"'
 	desk "fnottctl dismiss all"
 
@@ -382,6 +390,41 @@ soft)
 	check "logins are kept" 'grep -q wikilogin /home/desk/.local/share/cog/cookies.sqlite'
 	desk "hyprminix webapp remove 'Mein Wiki'"
 	check "removed" '[ ! -e $A.desktop ] && [ ! -e $A.png ]' ;;
+media)
+	# A clip that changes all the time, with a tone; a second one, sound only.
+	FF="$P/ffmpeg -v error -y -f lavfi"
+	desk "mkdir Videos; cd Videos; $FF -i testsrc2=s=640x360:r=25:d=40 -f lavfi -i sine=f=440:r=48000:d=40 -c:v mjpeg -q:v 5 -pix_fmt yuvj420p -c:a flac a.mkv; $FF -i sine=f=440:r=48000:d=20 b.flac"
+	check "FFmpeg makes two files" '[ -s /home/desk/Videos/a.mkv ] && [ -s /home/desk/Videos/b.flac ]'
+	check "what file(1) says" '[ "$(cd /home/desk/Videos; file -b --mime-type a.mkv b.flac | tr "\n" " ")" = "video/x-matroska audio/flac " ]'
+	# See ports/ffmpeg.sh in minix-ports.
+	check "FFmpeg has no formats of a patent pool" '! $P/ffmpeg -v error -codecs | grep -E "^ (D.|.E)" | grep -E " (h26[1-6]|hevc|vvc|vp9|av1|mpeg[0-9]*(video)?|vc1|wmv[1-3]|aac(_latm)?|e?ac3|dts|truehd|mlp|opus|wma.*) "'
+	desk "hyprminix volume 100" > /dev/null
+	input files; waitfor 20 'runs yazi'; sleep 3; input videos; sleep 5; input shotprev; sleep 2; input empty
+	check "the file manager opens it in the player" "waitfor 20 '[ \$(clients mpv) = 1 ]'"
+	sleep 5; input shotp1; sleep 1; input shotp2; sleep 2
+	input play; sleep 2; input shotp3; sleep 2; input shotp4; sleep 2
+	check "the Play key: still there" 'runs mpv'
+	# With another window in front.
+	$S ctl dispatch exec $P/foot > /dev/null; sleep 4
+	input play; sleep 3
+	input stop
+	check "the Stop key ends it" "waitfor 10 '! runs mpv'"
+	$S ctl dispatch exec "$P/hyprminix open file /home/desk/Videos/b.flac" > /dev/null
+	check "sound has a window too" "waitfor 15 '[ \$(clients mpv) = 1 ]'"
+	sleep 4; input stop
+	check "and ends with the key" "waitfor 10 '! runs mpv'"
+	# The browser: a click on a button of a page starts two films and a tone.
+	for w in $($S ctl clients | awk '/class: foot/ { print "foot" }'); do $S ctl dispatch closewindow $w > /dev/null; done
+	cp /mnt/page.html /mnt/clip.* /home/desk/Videos; chown -R desk /home/desk/Videos
+	title() { $S ctl clients | grep -q "title: $1"; }
+	$S ctl dispatch exec "$P/web file:///home/desk/Videos/page.html" > /dev/null
+	check "a page with films" "waitfor 20 'title start'"
+	sleep 3; input clickfilm
+	check "a click on its button plays one" "waitfor 10 'title \"plays clip.webm\"'"
+	sleep 1; input shotweb
+	check "no patents; VP8, Theora and a tone of its own" "waitfor 30 'title \"end ok ok ok ok\"' || { \$S ctl clients | grep title; false; }"
+	sleep 1; $S ctl dispatch closewindow org.hyprminix.web > /dev/null
+	check "no errors" '[ ! -s /tmp/mpv-desk.log ] || { cat /tmp/mpv-desk.log; false; }' ;;
 sound)
 	vol() { mixer vol | awk '{ print $2 $3 }'; }
 	is() { waitfor 8 "[ \"\$(vol)\" = $1 ]"; }

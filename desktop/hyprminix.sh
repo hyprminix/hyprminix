@@ -589,6 +589,11 @@ key_table() {
 		else if (key == "XF86AudioLowerVolume") key = "Volume down"
 		else if (key == "XF86AudioMute") key = "Mute"
 		else if (key == "XF86AudioMicMute") key = "Microphone off"
+		else if (key == "XF86AudioPlay") key = "Play"
+		else if (key == "XF86AudioPause") key = "Pause"
+		else if (key == "XF86AudioStop") key = "Stop"
+		else if (key == "XF86AudioNext") key = "Next"
+		else if (key == "XF86AudioPrev") key = "Previous"
 		else if (key == "mouse:272") key = "drag"
 		else if (key == "mouse:273") key = "right drag"
 		else if (key ~ /^mouse_/) key = "wheel"
@@ -724,6 +729,15 @@ open_file() {
 		exec $PKG/bin/web --view org.hyprminix.pdf.p$$ "$f" ;;
 	image/svg*) open browser "$1" ;;
 	image/*) view --config=list.all=yes "$1" ;;
+	# Sound gets a window as well: the keys need one.
+	video/*|audio/*|application/ogg|application/x-matroska|application/vnd.rn-realmedia)
+		have mpv || die "mpv is not installed"
+		case $1 in /*) f=$1 ;; *) f=$PWD/$1 ;; esac
+		$PKG/bin/mpv --terminal=no --force-window=yes -- "$f" \
+		    > /tmp/mpv-$(id -un).log 2>&1 && return 0
+		# Most often a format with patents, such as H.264 (ffmpeg.sh).
+		notify "This file cannot be played" "${f##*/}: its format is not free, or it is damaged"
+		return 1 ;;
 	text/html|application/xhtml*) open browser "$1" ;;
 	text/*|*/json|*/javascript|*/xml|inode/x-empty) open editor "$1" ;;
 	*)	notify "No program for this file" "${1##*/}"; return 1 ;;
@@ -1116,6 +1130,10 @@ EOT
 # Notifications: the theme's colors and font; your own settings after it.
 include=$C/fnott.ini
 EOT
+	# As minix-desktop 2.3 to 2.6 wrote it, without the player; not if changed.
+	case $(cksum 2> /dev/null < "$HOME/.config/yazi/yazi.toml") in
+	"2210300894 312"|"3202625873 392") rm -f "$HOME/.config/yazi/yazi.toml" ;;
+	esac
 	first "$HOME/.config/yazi/yazi.toml" <<'EOT'
 # The file manager: programs to open files with (yazi-rs.github.io/docs).
 [mgr]
@@ -1131,6 +1149,7 @@ reveal = []
 [open]
 prepend_rules = [
 	{ mime = "text/html", use = [ "open", "edit" ] },
+	{ mime = "{audio,video}/*", use = [ "open" ] },
 ]
 
 [plugin]
