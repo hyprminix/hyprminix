@@ -338,6 +338,18 @@ soft)
 	check "installs the update of $UP" "waitfor 40 '[ \"\$(pkg_info -e $UP)\" = $UP-\$(cat /mnt/upv) ]'"
 	sleep 2; input empty; sleep 4
 	check "no more sign in the bar" '[ "$(desk "hyprminix bar updates")" = "{\"text\":\"\"}" ]'
+	# A new release of the system.
+	mkdir -p /usr/pkg/etc/mpkg/keys; cp /mnt/test.pub /usr/pkg/etc/mpkg/keys/
+	echo "system = /mnt/sys" >> /usr/pkg/etc/mpkg.conf
+	check "the bar finds a new release" 'desk "hyprminix bar updates" | grep -q "󰚰 1.*HyprMinix 99.0"'
+	$S ctl dispatch exec "$P/hyprminix run software upgrade" > /dev/null
+	sleep 6; input shotsys; sleep 3
+	check "a click shows it" '[ $(clients hyprminix-software) = 1 ]'
+	$S ctl dispatch closewindow hyprminix-software > /dev/null
+	mkdir -p /usr/pkg/var/db/mpkg/system; echo switched > /usr/pkg/var/db/mpkg/system/state
+	check "after it, the bar asks for a restart" 'desk "hyprminix bar updates" | grep -q "click to restart"'
+	check "and so does the window" 'desk "echo n | hyprminix software upgrade" | grep -q "Restart the computer now"'
+	rm -rf /usr/pkg/var/db/mpkg/system /usr/pkg/etc/mpkg/keys/test.pub; echo "repo = $R" > /usr/pkg/etc/mpkg.conf
 	$S ctl dispatch exec "$P/hyprminix run software remove" > /dev/null
 	sleep 5; input tabs; sleep 1; input shotremove; sleep 3; input empty; sleep 3; input right; sleep 5; input yes
 	check "removes $NEW" "waitfor 30 '! pkg_info -qe ${NEW% *} && ! pkg_info -qe ${NEW#* }'"

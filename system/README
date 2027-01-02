@@ -1,0 +1,8 @@
+What "mpkg system upgrade" needs of earlier releases.
+
+released/VERSION.gz lists the files of a release with their SHA-256
+checksums (minix-ports/pkg/mksystem.py --record writes it).  With these
+mksystem.py knows which files are new in a release, which are gone, and
+whether a file in /etc is still as it was delivered.  release-image.sh adds
+the one of a new release: commit it with the release, and never change or
+delete one, or upgrades from that release keep files that should go.

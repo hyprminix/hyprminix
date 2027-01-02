@@ -115,6 +115,7 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "shotsoft=screendump $O-$1-soft.ppm" \
 	    --input "shotfound=screendump $O-$1-found.ppm" \
 	    --input "shotup=screendump $O-$1-up.ppm" \
+	    --input "shotsys=screendump $O-$1-sys.ppm" \
 	    --input "shotremove=screendump $O-$1-remove.ppm" \
 	    --input "shotlaunch=screendump $O-$1-launch.ppm" \
 	    --input "shotapp=screendump $O-$1-app.ppm" \

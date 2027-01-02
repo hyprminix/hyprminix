@@ -139,6 +139,7 @@ CVE-2026-137074      ports/libxml2            later      no release with a fix y
 CVE-2026-137082      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
 CVE-2026-137075      ports/libxml2            later      no release with a fix yet (2.15.4 is the newest)
 CVE-2023-4039        ports/gcc-runtime        unaffected only for AArch64
+CVE-2026-159686      ports/gcc-runtime        unaffected only for ARM Cortex-M (-mcmse)
 CVE-2026-114690      ports/gcc-runtime        unaffected parallel mode, which nothing uses
 CVE-2026-102010      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch
 CVE-2026-114691      ports/gcc-runtime        fixed      gcc-13.5.0-libstdc++-security.patch

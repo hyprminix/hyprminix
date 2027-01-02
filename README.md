@@ -13,7 +13,7 @@ others, pinned here as submodules:
 
 | Repository | What it is |
 |---|---|
-| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.14, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
+| [hyprminix/minix](https://github.com/hyprminix/minix) | the operating system: a fork of [MINIX 3](https://www.minix3.org), release 4.0.15, with amd64, kernel threads, shared mappings, a DRM-style display driver, evdev input, … |
 | [hyprminix/minix-ports](https://github.com/hyprminix/minix-ports) | the ported software (Hyprland, Mesa, WebKit, kitty, toolchains, Rust, Go, …), the `mpkg` package manager and the package repository |
 | hyprminix (this one) | the `minix-desktop` package (the session), the branding, the image |
 
@@ -35,9 +35,9 @@ with KVM.
 **1. Download and unpack the image** (about 330 MB; 3 GB unpacked):
 
 ```sh
-V=hyprminix-4.0.14-amd64.img
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.14/$V.xz
-curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.14/$V.xz.sha256
+V=hyprminix-4.0.15-amd64.img
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.15/$V.xz
+curl -LO https://github.com/hyprminix/hyprminix/releases/download/v4.0.15/$V.xz.sha256
 sha256sum -c $V.xz.sha256          # macOS: shasum -a 256 -c $V.xz.sha256
 xz -d $V.xz
 ```
@@ -49,7 +49,7 @@ qemu-system-x86_64 -machine pc -accel kvm -cpu max \
     -smp 4 -m 2048 -vga std \
     -global kvm-pit.lost_tick_policy=discard \
     -nic user,model=e1000 \
-    -drive file=hyprminix-4.0.14-amd64.img,format=raw
+    -drive file=hyprminix-4.0.15-amd64.img,format=raw
 ```
 
 At the first start, the system asks for a password for `root`, the
@@ -139,6 +139,14 @@ when there are updates, and a click installs them. For this the desktop
 gets the list of packages from GitHub twice a day; *Look for updates* in
 the same menu turns that off.
 
+**New releases of HyprMinix** are installed the same way, without a new
+image: the click shows what there is, downloads only what changed (usually
+some 20 to 150 MB) and asks for a restart. Your files and settings stay,
+and a file in `/etc` that you changed is kept. If the new release does not
+work for you, choose *Go back to HyprMinix ...* in the boot menu: it puts the
+old system and its programs back. In a terminal: `mpkg system check`,
+`upgrade`, `undo`, and `keep` to delete the old one and free its space.
+
 **Web apps:** *Software*, *Add a web app* turns a website into a program
 with its own window, in the launcher. They share the browser's logins,
 which are kept in `~/.local/share/cog`.
@@ -151,6 +159,7 @@ su                       # root
 mpkg search editor       # what is there
 mpkg install vim tig links python
 mpkg upgrade             # newer versions of what is installed
+mpkg system upgrade      # a new release of HyprMinix
 mpkg help
 poweroff                 # shut down (or Super + Escape)
 ```
