@@ -23,7 +23,7 @@ unset LD_LIBRARY_PATH	# would beat the ports' RPATH
 usage() {
 	cat <<'EOT'
 hyprminix - the HyprMinix desktop
-  menu [apps|screenshot|appearance|theme|setup|software|learn|system]
+  menu [apps|screenshot|appearance|theme|setup|sound|software|learn|system]
                               the menu (Super+Space), or a part of it
   keys                        the keys (Super+K); Return runs the chosen one
   theme                       the theme in use
@@ -38,6 +38,9 @@ hyprminix - the HyprMinix desktop
                               the screensaver, before that
   toggle animations|gaps|notifications|lock|updates
                               on or off (updates: look for them twice a day)
+  volume [up|down|mute|0-100] how loud the sound is
+  volume mic                  the microphone, on or off
+  volume out [next|NAME]      where the sound goes: analog, hdmi1, auto ...
   bar [toggle]                show or hide the bar
   lock                        lock the screen
   screenshot [region|window|screen]
@@ -329,10 +332,26 @@ EOT
 󰌾|Lock when idle: $(minutes $(get lock))|menu lock
 󱄄|Screensaver: $(minutes $(get screensaver))|menu screensaver
 󰂚|Notifications: $(get notifications)|$SELF toggle notifications
+EOT
+		[ -z "$(level vol)" ] || echo "󰕾|Sound: $(loud)|menu sound"
+		cat <<EOT
 󰈀|Network|$SELF show network
 󰏫|Hyprland settings|$SELF edit $HOME/.config/hypr/hyprland.conf
 EOT
 		;;
+	sound)	[ -n "$(level vol)" ] || { echo "󰝟|This computer has no sound card that MINIX knows|:"; return; }
+		if muted vol; then echo "󰕾|Sound on|$SELF volume mute"
+		else echo "󰝟|Mute|$SELF volume mute"; fi
+		[ -z "$(level rec)" ] || { s=on; muted rec && s=off; echo "󰍬|Microphone: $s|$SELF volume mic"; }
+		for v in 100 75 50 25; do echo "󰕾|Volume $v %$(mark $v $(level vol))|$SELF volume $v"; done
+		outputs | while read c name text; do
+			[ "$c" = '*' ] && c="  ✓" || c=
+			case $name in
+			auto) text="Automatic output" ;;
+			*) text="$(echo $name | tr a-z A-Z | sed 's/^ANALOG/Analog/'): $text" ;;
+			esac
+			echo "󰓃|$text$c|$SELF volume out $name"
+		done ;;
 	lock|screensaver)
 		now=$(get $1) i=󰌾; [ $1 = lock ] || i=󱄄
 		for m in 1 2 5 10 15 30 60 never; do
@@ -566,7 +585,11 @@ key_table() {
 		if (m ~ /ALT/) k = k "Alt + "
 		if (m ~ /SHIFT/) k = k "Shift + "
 		key = trim(f[2])
-		if (key == "mouse:272") key = "drag"
+		if (key == "XF86AudioRaiseVolume") key = "Volume up"
+		else if (key == "XF86AudioLowerVolume") key = "Volume down"
+		else if (key == "XF86AudioMute") key = "Mute"
+		else if (key == "XF86AudioMicMute") key = "Microphone off"
+		else if (key == "mouse:272") key = "drag"
 		else if (key == "mouse:273") key = "right drag"
 		else if (key ~ /^mouse_/) key = "wheel"
 		else if (key == 20) key = "minus"
@@ -586,6 +609,60 @@ keys() {
 	[ -n "$i" ] || exit 0
 	l=$(key_table | sed -n "$((i + 1))p")
 	a=${l#*|*|}; [ "${a%%|*}" = "" ] || ctl dispatch "${a%%|*}" "${a#*|}" > /dev/null
+}
+
+# --- sound -----------------------------------------------------------------
+
+# mixer(1) says "vol   80:80  muted"; nothing without a sound card, or on a
+# system from before 4.0.16.  The system keeps the settings when it is off.
+level() { mixer "$1" 2> /dev/null | awk '{ split($2, v, ":"); print (v[1] + 0 > v[2] + 0 ? v[1] : v[2]) + 0 }'; }
+muted() { mixer "$1" 2> /dev/null | grep -q muted; }
+loud() { if muted vol; then echo off; else echo "$(level vol) %"; fi; }
+# "* name text" (* chosen, > in use, else -).  A screen gives its name itself:
+# it must not become a command of the menu or a tag in the bar.
+names() { mixer out 2> /dev/null | tr -cd 'A-Za-z0-9 _.()*>\n-'; }
+outputs() {
+	names | awk '{
+		c = substr($0, 1, 1) == "*" ? "*" : substr($0, 2, 1) == ">" ? ">" : "-"
+		$0 = substr($0, 4); $1 = $1; print c, $0 }'
+}
+playing() { names | sed -n 's/^.> *//p'; }	# the output in use
+icon() {	# <percent>
+	if [ "$1" -ge 60 ]; then echo 󰕾; elif [ "$1" -ge 25 ]; then echo 󰖀; else echo 󰕿; fi
+}
+volume() {
+	v=$(level vol)
+	[ -n "$v" ] || die "no sound card (or a system older than MINIX 4.0.16)"
+	case ${1:-} in
+	"")	echo "volume $(loud)"; mixer out; return ;;
+	up)	mixer vol +5 > /dev/null; mixer vol unmute > /dev/null ;;
+	down)	mixer vol -5 > /dev/null ;;
+	mute)	mixer vol toggle > /dev/null ;;
+	mic)	mixer rec toggle > /dev/null || exit 1
+		s=on i=󰍬; muted rec && s=off i=󰍭
+		sign "$i  Microphone $s"; return ;;
+	out)	mixer out ${2:+"$2"} || exit 1
+		[ -n "${2:-}" ] || return 0
+		sign "󰓃  Sound on $(playing)"; nudge; return ;;
+	*[!0-9]*) die "volume up|down|mute|mic|out|0-100" ;;
+	*)	[ ${#1} -le 3 ] && [ "$1" -le 100 ] || die "a volume is 0 to 100"
+		mixer vol "$1" > /dev/null; mixer vol unmute > /dev/null ;;
+	esac
+	nudge
+	v=$(level vol)
+	if muted vol; then sign "󰝟  Sound off" 0; else sign "$(icon $v)  Volume $v %" $v; fi
+}
+# A notification that takes the place of the one before, with a bar.
+sign() {	# <title> [percent]
+	notify "$1" "" -t 1500 -H string:x-canonical-private-synchronous:volume ${2:+-H int:value:$2}
+}
+# The bar's volume: at once.  Not to the children of its script: they look the
+# same, and the signal would end them.
+nudge() {
+	p=$(ps -axo pid,ppid,command | awk -v s="$SELF" '
+		$4 == s && $5 == "bar" && $6 == "volume" { of[$1] = $2 }
+		END { for (p in of) if (!(of[p] in of)) print p }')
+	[ -z "$p" ] || kill -USR1 $p 2> /dev/null
 }
 
 # --- programs --------------------------------------------------------------
@@ -966,6 +1043,18 @@ bar() {
 			if (a != "") printf "{\"text\":\"󰈀\",\"tooltip\":\"%s\",\"class\":\"up\"}\n", a
 			else print "{\"text\":\"󰈂\",\"tooltip\":\"No network\",\"class\":\"down\"}"
 		}' ;;
+	volume)	# goes on: a line every 10 seconds, or when nudge() says so
+		trap 'again=1' USR1
+		while again=; do
+			v=$(level vol)
+			if [ -z "$v" ]; then echo '{"text":""}'
+			else
+				t="Volume $(loud), on $(playing)"
+				if muted vol; then i=󰝟 c=off; else i="$(icon $v) $v%" c=on; fi
+				echo "{\"text\":\"$i\",\"tooltip\":\"$t (right click: mute)\",\"class\":\"$c\"}"
+			fi || exit
+			[ -n "$again" ] || { sleep 10 & wait $!; kill $! 2> /dev/null; }
+		done ;;
 	cpu)	f=${XDG_RUNTIME_DIR:-/tmp}/hyprminix-cpu
 		new=$(sysctl -n kern.cp_time | awk -F'[=,]' '{ for (i = 2; i <= NF; i += 2) t += $i; print t, $NF + 0 }')
 		read ot oi 2> /dev/null < $f || ot=0 oi=0
@@ -1158,6 +1247,7 @@ toggle)	case "${2:-}" in
 	v=on; [ "$(get $2)" = on ] && v=off
 	put $2 $v; write_settings
 	session && ctl reload > /dev/null ;;
+volume)	shift; volume "$@" ;;
 bar)	bar "${2:-toggle}" ;;
 open)	shift; open "$@" ;;
 edit)	shift; open editor "$@" ;;

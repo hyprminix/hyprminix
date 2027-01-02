@@ -10,6 +10,7 @@
 #           screensaver)
 #   soft    prints TOOLS-SOFT-OK (software menu with the repository on the
 #           test disk, updates in the bar, web apps)
+#   sound   prints TOOLS-SOUND-OK (volume and mute keys, the bar, outputs)
 #   pdf     prints TOOLS-PDF-OK (the PDF viewer; an emoji in a web page)
 S=/usr/pkg/bin/start-hyprland
 P=/usr/pkg/bin
@@ -179,6 +180,7 @@ tools)
 	desk "hyprminix clipboard clear"
 	check "forgotten" '[ $(ls $H | grep -c "^[0-9]") = 0 ]'
 
+	check "no sound card: it says so" 'desk "hyprminix volume" 2>&1 | grep -q "no sound card"'
 	notes() { desk "fnottctl list" | grep -c "^[0-9]"; }
 	desk "fnottctl dismiss all"; sleep 1
 	desk "fyi -u critical Wichtig Bleibt"; desk "fyi Kurz Geht"
@@ -380,6 +382,63 @@ soft)
 	check "logins are kept" 'grep -q wikilogin /home/desk/.local/share/cog/cookies.sqlite'
 	desk "hyprminix webapp remove 'Mein Wiki'"
 	check "removed" '[ ! -e $A.desktop ] && [ ! -e $A.png ]' ;;
+sound)
+	vol() { mixer vol | awk '{ print $2 $3 }'; }
+	is() { waitfor 8 "[ \"\$(vol)\" = $1 ]"; }
+	# What the bar gets: a second script like the one that it runs.
+	(desk "echo \$\$ > /tmp/bar.pid; exec hyprminix bar volume" > /tmp/bar.txt 2>&1 &)
+	bar() { waitfor $1 "tail -1 /tmp/bar.txt | grep -q '$2'"; }
+	note() { desk "fnottctl list" | grep -c "$1"; }
+	check "the desktop user may use the mixer" 'desk "mixer vol 80" && desk "hyprminix volume" | grep -q "^volume 80 %"'
+	check "a sign in the bar" "waitfor 5 '[ \$(ps -axo command | grep -c \"^/bin/sh /usr/pkg/bin/hyprminix bar volum[e]\") -ge 1 ]'"
+	input down
+	check "the volume down key" "is 75:75"
+	check "a notification with the volume" "waitfor 3 '[ \$(note \"Volume 75\") = 1 ]'"
+	input shotvol; sleep 3
+	input up; is 80:80; input up
+	check "volume up, twice" "is 85:85"
+	check "one notification at a time" '[ $(desk "fnottctl list" | grep -c "Volume") -le 1 ]'
+	sleep 3; check "it goes away" '[ $(note Volume) = 0 ]'
+	input mute
+	check "the mute key" "is 85:85muted"
+	check "the bar shows it at once" "bar 3 'Volume off, on analog line out.*class.:.off'"
+	sleep 2; input shotmute; sleep 2
+	input down; check "down: stays silent" "is 80:80muted"
+	input up; check "up: sound again" "is 85:85"
+	input held
+	check "a key held down" "waitfor 15 '[ \$(vol | cut -d: -f1) -lt 60 ]'"
+	sleep 2; check "ends with it" '[ "$(vol)" = "$(sleep 2; vol)" ]'
+	desk "hyprminix volume 50"; input superup
+	check "SUPER+CTRL+Up" "is 55:55"
+	input superdown; check "SUPER+CTRL+Down" "is 50:50"
+	input superm; check "SUPER+CTRL+M" "is 50:50muted"
+	input superm; is 50:50
+	desk "hyprminix volume mic"
+	check "the microphone off" 'mixer rec | grep -q muted'
+	desk "hyprminix volume mic"
+	check "and on" '! mixer rec | grep -q muted'
+	check "not 101, not words, not options" '! desk "hyprminix volume 101" && ! desk "hyprminix volume laut" && ! desk "hyprminix volume out nix" && ! desk "hyprminix volume out -x" && [ "$(vol)" = 50:50 ]'
+	mixer vol 20 > /dev/null
+	check "changed elsewhere: in the bar after a while" "bar 13 ' 20%.*class.:.on'"
+	kill $(cat /tmp/bar.pid)
+	desk "hyprminix volume 50"; sleep 2
+	$S ctl dispatch exec "$P/hyprminix menu sound" > /dev/null; sleep 3
+	input shotsound; sleep 2; input mute2
+	check "the menu: Mute" "is 50:50muted"
+	usermod -p "$(pwhash geheim)" root
+	input locknow; locked; input up
+	check "the keys work when the screen is locked" "is 55:55"
+	input unlock; waitfor 10 '! runs swaylock'
+	# The bar starts again (kill -USR2): one script, not two.
+	OLD=$(ps -axo pid,command | awk '$3 == "/usr/pkg/bin/hyprminix" && $5 == "volume" { print $1 }')
+	for n in 1 2 3; do kill -USR2 $(pids waybar); sleep 3; done
+	NEW=$(ps -axo pid,command | awk '$3 == "/usr/pkg/bin/hyprminix" && $5 == "volume" { print $1 }')
+	check "the bar was made new, three times" '[ -n "$NEW" ] && [ "$NEW" != "$OLD" ] && [ $(grep -c "Bar configured" /tmp/waybar.log) = 4 ]'
+	check "one sign after that" '[ $(ps -axo ppid,command | awk "\$2 == \"/bin/sh\" && \$3 ~ /hyprminix/ && \$5 == \"volume\" { n[\$1] } END { for (i in n) k++; print k + 0 }") -le 2 ] && runs waybar'
+	input up; check "which works" "is 60:60"
+	cat /tmp/waybar.log | tail -3
+	$S stop > /dev/null; sleep 12
+	check "no script stays behind" '! ps -axo command | grep -q "hyprminix bar volum[e]"' ;;
 pdf)
 	# The color of a point, as in "ff0000"; of the whole screen, 1024x768.
 	px() { desk "grim -g '$1,$2 1x1' -t ppm - | tail -c 3 | od -An -tx1" | tr -d ' \n'; }

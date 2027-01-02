@@ -34,6 +34,9 @@
 #      SMP=<n> with n virtual CPUs (default 4 on amd64, at most the host's;
 #      1 on i386), BOOTDIR=<dir> with other boot modules
 #      (all three as test-desktop.sh; they do not affect step 1)
+#      SOUND=<QEMU audiodev driver> (default: the first of pipewire, pa,
+#      alsa that this QEMU has; else none), MIC=1 also gives the guest the
+#      microphone
 # Args: prepare (only step 1, forced).  Gate: test-desktop.sh.
 set -eu
 
@@ -149,6 +152,13 @@ case "$ARCH $accel ${KARGS:-} " in
 *" no_apic=1 "*) ;;
 "amd64 kvm "*) pit="-global kvm-pit.lost_tick_policy=discard" ;;
 esac
+if [ -z "${SOUND:-}" ]; then
+	SOUND=none
+	for s in alsa pa pipewire; do
+		"$QEMU" -audiodev help 2> /dev/null | grep -qx $s && SOUND=$s
+	done
+fi
+card=hda-output; [ -n "${MIC:-}" ] && card=hda-duplex
 if [ -z "${SMP:-}" ]; then
 	SMP=1
 	[ "$ARCH" = amd64 ] && SMP=$(nproc) && [ "$SMP" -gt 4 ] && SMP=4
@@ -162,4 +172,5 @@ exec "$QEMU" -machine pc -accel $accel -cpu "${CPU:-max}" $pit \
 	-kernel kernel -initrd "$mods" \
 	-append "rootdevname=c0d0p0 console=tty00 rootpw=skip${KARGS:+ $KARGS}" \
 	$net \
+	-audiodev "$SOUND,id=snd0" -device intel-hda -device $card,audiodev=snd0 \
 	-drive "file=$IMG,format=raw,if=ide,index=0,media=disk$snap"

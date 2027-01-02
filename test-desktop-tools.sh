@@ -1,12 +1,12 @@
 #!/bin/sh
 # test-desktop-tools.sh - gate for the desktop's lock screen, screenshots,
 # clipboard history, notifications, the terminal's tools, Neovim and the first
-# steps, the file manager, pictures, PDF, emoji, screensaver, the software menu
-# and web apps: six guests at the same time, each
+# steps, the file manager, pictures, PDF, emoji, screensaver, sound, the
+# software menu and web apps: eight guests at the same time, each
 # a snapshot of the desktop image (run-hyprland.sh prepare), with the keys
 # and the mouse from here.  What is checked: tests/desktop/tools.sh.
 #
-#   ./test-desktop-tools.sh [lock] [idle] [tools] [term] [files] [soft] [pdf]
+#   ./test-desktop-tools.sh [lock] [idle] [tools] [term] [files] [soft] [pdf] [sound]
 #
 # NOPREPARE=1 reuses the image, SMP=<n> virtual CPUs (default 4), BOOTDIR as
 # for test-desktop.sh.  Logs and pictures: tests/last-tools-*.
@@ -48,7 +48,8 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	[ $1 != soft ] || python3 "$HERE/tests/desktop/softrepo.py" "$PORTS_DIR" \
 	    "$W/soft" "$NEW" $UP "$HERE/desktop/themes/nord/1.png"
 	[ $1 != pdf ] || python3 "$HERE/tests/desktop/mkpdf.py" "$W/pdf"
-	"$MINIX_DIR/releasetools/x86_qemu.py" --arch amd64 --image "$IMG" \
+	card=; [ $1 != sound ] || card="--sound none"
+	"$MINIX_DIR/releasetools/x86_qemu.py" $card --arch amd64 --image "$IMG" \
 	    --bootdir "$BOOTDIR" --payload "$W/$1" --net --timeout 300 --mem 1024 \
 	    --smp "${SMP:-4}" --cmd "sh /mnt/tools.sh $1" --expect "$OK" \
 	    --expect HARNESS:DONE:0 --log "$O-$1.log" \
@@ -119,9 +120,17 @@ guest() {	# <mode>: rc in $W/<mode>.rc
 	    --input "shotremove=screendump $O-$1-remove.ppm" \
 	    --input "shotlaunch=screendump $O-$1-launch.ppm" \
 	    --input "shotapp=screendump $O-$1-app.ppm" \
+	    --input "up=sendkey volumeup" --input "down=sendkey volumedown" \
+	    --input "mute=sendkey audiomute" --input "held=sendkey volumedown 3000" \
+	    --input "superup=sendkey meta_l-ctrl-up" --input "superdown=sendkey meta_l-ctrl-down" \
+	    --input "superm=sendkey meta_l-ctrl-m" --input "mute2=sendkey ret" \
+	    --input "locknow=sendkey meta_l-ctrl-l" --input "unlock=$(keys geheim)" \
+	    --input "shotvol=screendump $O-$1-vol.ppm" \
+	    --input "shotmute=screendump $O-$1-mute.ppm" \
+	    --input "shotsound=screendump $O-$1-menu.ppm" \
 	    --input "shottheme=screendump $O-$1-theme.ppm" > /dev/null
 }
-[ $# -gt 0 ] || set -- lock idle tools term files soft pdf
+[ $# -gt 0 ] || set -- lock idle tools term files soft pdf sound
 rc=0 p=
 for m; do guest $m & p="$p $!"; done
 for q in $p; do wait $q || rc=1; done

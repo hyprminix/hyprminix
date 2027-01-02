@@ -35,6 +35,7 @@ window#waybar {
 #custom-menu:hover,
 #custom-updates:hover,
 #custom-network:hover,
+#custom-volume:hover,
 #custom-cpu:hover,
 #custom-power:hover {
   background: @selection;
@@ -51,6 +52,7 @@ window#waybar {
 
 #custom-updates,
 #custom-network,
+#custom-volume,
 #custom-cpu {
   padding: 0 9px;
 }
@@ -61,6 +63,10 @@ window#waybar {
 
 #custom-network.down {
   color: @red;
+}
+
+#custom-volume.off {
+  color: @dim;
 }
 
 #custom-power {

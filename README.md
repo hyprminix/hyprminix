@@ -20,8 +20,8 @@ others, pinned here as submodules:
 > **Status:** a working desktop in QEMU on x86-64. Hyprland with
 > animations and blur (Mesa llvmpipe), foot and kitty terminals, Waybar,
 > WPE WebKit and NetSurf browsers, git, neovim, Python, Rust and Go
-> programs, all installable with `mpkg`. No real-hardware graphics
-> or audio yet.
+> programs, all installable with `mpkg`. Sound works; the browsers play
+> none yet. No real-hardware graphics yet.
 
 ---
 
@@ -69,6 +69,16 @@ not give it more than your computer has. The `-global` line only matters
 for KVM on AMD processors, where it makes several CPUs work together
 faster; leave it out with another `-accel`.
 
+For sound, add a sound card. On Linux:
+
+```sh
+    -audiodev pipewire,id=snd -device intel-hda -device hda-output,audiodev=snd
+```
+
+`qemu-system-x86_64 -audiodev help` shows what your QEMU has instead of
+`pipewire`: `pa`, `alsa`, `coreaudio` (macOS), `dsound` (Windows).
+`hda-duplex` instead of `hda-output` also gives MINIX your microphone.
+
 Click into the QEMU window to give it the mouse; **Ctrl+Alt+G** releases
 it. If your host takes the Super (Windows) key for itself, click the menu
 button at the left of the bar and choose *Setup*, *Use Alt instead of
@@ -97,6 +107,8 @@ important keys, keyboard layout, theme, a password of your own, updates.
 | Super + Print | copy the color of a point on the screen |
 | Super + Ctrl + V | texts copied before, to copy one again |
 | Super + Ctrl + E | find an emoji and copy it |
+| Volume keys, or Super + Ctrl + up / down / M | louder, quieter, mute (also in the bar: wheel and right click) |
+| Super + Ctrl + O | the next sound output: jacks, or a screen |
 | Super + , | dismiss a notification; + Shift: all of them |
 | Super + Escape | lock, log out, restart, power off |
 
@@ -131,6 +143,13 @@ What you copied before is kept until you log out.
 
 In the terminal you are the user `desk`. `su` makes you root (it asks for
 the password you chose).
+
+**Sound:** *Setup*, *Sound* in the menu, or a click on the volume in the
+bar, sets the volume, the microphone and where the sound goes. The system
+remembers this when you shut it down. `playwave file.wav` plays a file,
+`recwave` records one. A screen on HDMI or DisplayPort only plays if the
+firmware set the graphics card up for it; this is not tested on real
+hardware.
 
 **More software:** *Software*, *Install* in the menu shows all packages.
 Type a name or what it is for, mark several with Tab, press Return; root's
@@ -252,7 +271,7 @@ captures:
 ```sh
 ./test-desktop.sh         # autostart at boot, session as desk, kitty, foot, menu, themes, settings, web, disable
 NOPREPARE=1 ./test-desktop-shell.sh   # wallpaper, Waybar, workspaces
-NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, PDF, emoji, screensaver, software menu, web apps
+NOPREPARE=1 ./test-desktop-tools.sh   # lock screen, screenshots, clipboard history, notifications, terminal tools, first steps, files, PDF, emoji, screensaver, sound, software menu, web apps
 ```
 
 Logs and screen captures are `tests/last-*`.
